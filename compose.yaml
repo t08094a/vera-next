@@ -54,6 +54,7 @@ services:
       MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD}
       VERA_ENCRYPTION_KEYSET: ${VERA_ENCRYPTION_KEYSET}
       VERA_INVITATION_KEY: ${VERA_INVITATION_KEY}
+      VERA_CHECK_CODE_KEY: ${VERA_CHECK_CODE_KEY}
       VERA_SEED_START_PASSWORD: ${VERA_SEED_START_PASSWORD}
       VERA_PUBLIC_ORIGIN: ${VERA_PUBLIC_ORIGIN}
       # Only for end-to-end tests: further local test accounts, comma-separated
@@ -75,6 +76,9 @@ services:
       # Key of the old system for the import (024); empty by default, never committed. For tests the
       # key of the artificial files in backend/src/test/resources/legacy.
       VERA_LEGACY_IMPORT_KEY: ${VERA_LEGACY_IMPORT_KEY:-}
+      # Secret of the check codes of the old system (047); empty by default, never committed. Tests use
+      # an invented one.
+      VERA_LEGACY_CHECK_SECRET: ${VERA_LEGACY_CHECK_SECRET:-}
     tmpfs:
       - /run/vera-exports:mode=1777,size=256m
     ports:

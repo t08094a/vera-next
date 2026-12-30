@@ -19,9 +19,9 @@ import org.springframework.util.ClassUtils;
  *
  * <p>Without profile {@code local} (or {@code test} for the automated tests) the application only
  * starts if the database connection uses TLS, the database login does not use a password, an
- * encryption keyset and a key for invitation codes are configured and no development code from
- * source set {@code localDev} is on the class path. All findings are reported together; the message
- * never contains secrets.
+ * encryption keyset and the keys for invitation codes and check codes are configured and no
+ * development code from source set {@code localDev} is on the class path. All findings are reported
+ * together; the message never contains secrets.
  *
  * <p>Security assumption: profiles {@code local} and {@code test} are never activated in
  * production; the image target {@code production} contains no configuration that sets them.
@@ -92,6 +92,7 @@ public class StartupSafetyChecks implements InitializingBean {
     checkDatabase(findings);
     checkKeyset(findings);
     checkInvitationKey(findings);
+    checkCheckCodeKey(findings);
     if (classPresent.test(DEVELOPMENT_MARKER)) {
       findings.add("classes of source set localDev are present; use the production artifact");
     }
@@ -149,6 +150,18 @@ public class StartupSafetyChecks implements InitializingBean {
   private void checkInvitationKey(List<String> findings) {
     if (isBlank(environment.getProperty("vera.identity.invitation-key"))) {
       findings.add("a key for invitation codes must be configured (VERA_INVITATION_KEY)");
+    }
+  }
+
+  /**
+   * Checks that a key for the check codes of the certificates is configured (047 FR-020); its
+   * length is checked where it is used.
+   *
+   * @param findings collected findings
+   */
+  private void checkCheckCodeKey(List<String> findings) {
+    if (isBlank(environment.getProperty("vera.check-code.key"))) {
+      findings.add("a key for check codes must be configured (VERA_CHECK_CODE_KEY)");
     }
   }
 

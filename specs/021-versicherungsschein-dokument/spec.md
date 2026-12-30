@@ -251,7 +251,7 @@ zeigt sie; ein schon erzeugtes Dokument einer älteren Version bleibt unverände
   Benutzerkennung im Dokument ist eine personenbezogene Angabe der Vertrauensperson; sie wird mit
   dem Dokument aufbewahrt, und eine Auskunft an die Vertrauensperson umfasst sie.
 - <a id="fr-010"></a>**FR-010**: Jede Seite MUSS eine Fläche für den Prüfcode der Version tragen; den QR-Code selbst
-  füllt #73. Bis dahin bleibt die Fläche leer.
+  füllt #73 (umgesetzt in 047). Auf Dokumenten aus der Zeit davor bleibt die Fläche leer.
 - <a id="fr-011"></a>**FR-011**: Administratoren MÜSSEN Briefkopf (Webadresse, Geschäftsführer, Anschrift und Telefon
   der Geschäftsstelle, Vorstand mit 1. Vorsitzendem, Bankverbindung des Vereins) und die festen
   Texte (Satz zur Inhaltsversicherung, Hinweis § 35, Empfangsbestätigung) in den Einstellungen
@@ -367,7 +367,7 @@ zeigt sie; ein schon erzeugtes Dokument einer älteren Version bleibt unverände
 
 - Digitale Unterschrift und Ablage unterschriebener Dokumente (#59, #60).
 - PDF-Vorschau im Browser (#61, umgesetzt in 032), Druck- und PDF-Profile (#71), Anlagen zum Antrag (#72).
-- QR-Prüfcode und seine Prüfung durch die Geschäftsstelle (#73).
+- QR-Prüfcode und seine Prüfung durch die Geschäftsstelle (#73, umgesetzt in 047).
 - Pflege eigener Daten der Vertrauensperson (#74).
 - Logo des Vereins im Briefkopf (später, z. B. mit #71).
 - Abschreibungsdokument je Einzelstück (#92, Vorlage folgt).

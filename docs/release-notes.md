@@ -23,6 +23,28 @@ Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neue
 - Der Verantwortliche ergänzt das Verzeichnis der Verarbeitungstätigkeiten (docs/data-retention.md, Feature 048).
 - OpenAPI 1.50.0. Keine neuen Umgebungsvariablen und Abhängigkeiten.
 
+## Feature 047 – Prüfcode als QR-Code
+
+**Grundlage**: specs/047-pruefcode-qr, ADR 0042, Issue #73
+
+- Jeder neue Versicherungsschein trägt auf jeder Seite einen QR-Code. Die Geschäftsstelle prüft ihn mit der Kamera des Smartphones, mit der
+  Kamera in VERA oder mit einem Handscanner auf der neuen Seite „Prüfen“. VERA zeigt, ob der Schein zu einer abgeschlossenen Version gehört,
+  und nennt die Eckdaten zum Vergleich mit dem Ausdruck. Prüfen dürfen „Geschäftsführer“ und „Schreibkraft“.
+- Wer den Link ohne Rolle der Geschäftsstelle öffnet, erfährt nichts über das Mandat.
+- **Bisherige Versicherungsscheine** bleiben ohne QR-Code, auch wenn man sie erneut ausgibt. Erst die nächste Version trägt einen.
+- **Prüfcodes aus dem Altsystem** lassen sich mit Gesamtsumme und Anzahl der Positionen prüfen. Sie beweisen wenig (Risiko R-37); VERA sagt das
+  bei jedem Ergebnis.
+- **Vor dem Einspielen** im Secret-Dienst ablegen, nie in Repository, Ticket oder Chat (docs/operations/maintenance.md, „Prüfcodes“):
+  - `VERA_CHECK_CODE_KEY`: neuer, eigener Zufallsschlüssel, mindestens 256 Bit, Base64. **Ohne ihn starten VERA, Wartungswerkzeug und
+    Löschlauf nicht.** Eine Kopie getrennt verwahren: Geht er verloren, lassen sich gedruckte QR-Codes nicht mehr prüfen.
+  - `VERA_LEGACY_CHECK_SECRET`: Geheimnis der Prüfcodes des Altsystems. Ohne es ist nur die Prüfung alter Codes nicht verfügbar.
+  - `VERA_CHECK_CODE_PREVIOUS_KEYS`: erst nach einem Schlüsselwechsel nötig.
+- `VERA_PUBLIC_ORIGIN` muss die endgültige Adresse nennen. Sie steht in jedem gedruckten QR-Code; zieht VERA später um, führt der Link ins
+  Leere, und es bleiben Kamera in VERA und Handscanner.
+- Seiten erlauben jetzt die eigene Kamera (`Permissions-Policy: camera=(self)`). Setzt ein vorgeschalteter Proxy diesen Header selbst, dort
+  anpassen. Bilder der Kamera verlassen den Browser nicht.
+- OpenAPI 1.49.0. Neue Abhängigkeiten: ZXing `core` 3.5.4 (Server) und `qr` 0.7.2 (Browser). Keine neuen Rechte der Datenbankrollen.
+
 ## Feature 046 – Meldungen an die Geschäftsstelle
 
 **Grundlage**: specs/046-geschaeftsstelle-meldungen, ADR 0041, Issues #78 und #62

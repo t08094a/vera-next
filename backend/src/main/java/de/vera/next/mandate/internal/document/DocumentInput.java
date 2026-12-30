@@ -30,6 +30,7 @@ import org.jspecify.annotations.Nullable;
  * @param bankName the bank of the IBAN at closing, if known
  * @param bic the BIC of the bank at closing, if known
  * @param tractorLimit the limit of „Schlepper über …“ at closing
+ * @param checkLink the text of the QR code on every page (047 FR-001)
  */
 public record DocumentInput(
     String organisationName,
@@ -46,7 +47,8 @@ public record DocumentInput(
     TrustedPersonLine trustedPerson,
     @Nullable String bankName,
     @Nullable String bic,
-    BigDecimal tractorLimit) {
+    BigDecimal tractorLimit,
+    String checkLink) {
 
   /**
    * Whether the version takes away the insurance cover that existed before (045 FR-008).
@@ -78,7 +80,8 @@ public record DocumentInput(
         trustedPerson,
         bankName,
         bic,
-        tractorLimit);
+        tractorLimit,
+        checkLink);
   }
 
   /**

@@ -50,7 +50,7 @@ import org.openpdf.text.pdf.PdfWriter;
 /**
  * The insurance certificate of a closed version as PDF, DIN A4 portrait (021 FR-001 to FR-010,
  * FR-019): page 1 „Versicherungsschein“, from page 2 „Inhalt“. Uses the standard font Helvetica
- * (research R2); contains no actions, forms, links or attachments.
+ * (research R2); contains no actions, forms, links or attachments; the QR code is a drawing (047).
  */
 @org.springframework.stereotype.Component
 public class InsuranceDocument {
@@ -70,7 +70,7 @@ public class InsuranceDocument {
   /** Bottom margin: room for the footer of every page. */
   private static final float BOTTOM = 62f;
 
-  /** Size of the area reserved for the check code of #73 (FR-010). */
+  /** Size of the QR code with the check code at the top right (FR-010, 047 FR-001). */
   private static final float CODE_AREA = 62f;
 
   /** Size of the title „Versicherungsschein“ or „Inhalt“. */
@@ -791,6 +791,7 @@ public class InsuranceDocument {
     private final DocumentInput input;
     private @Nullable PdfTemplate total;
     private LogoDrawing.@Nullable PlacedLogo logo;
+    private @Nullable PdfTemplate checkCode;
     private boolean contents;
 
     /** The last page written; the page number of the writer may already count an empty one. */
@@ -810,6 +811,7 @@ public class InsuranceDocument {
       total = writer.getDirectContent().createTemplate(PAGE_COUNT_WIDTH, PAGE_COUNT_HEIGHT);
       LogoImage image = input.logo();
       logo = image == null ? null : LogoDrawing.prepare(writer, image);
+      checkCode = CheckCodeDrawing.draw(writer.getDirectContent(), input.checkLink(), CODE_AREA);
     }
 
     @Override
@@ -834,7 +836,7 @@ public class InsuranceDocument {
     }
 
     /**
-     * The header of every page; the top right stays free for the check code (FR-010).
+     * The header of every page with the QR code at the top right (FR-010, 047 FR-001).
      *
      * @param canvas the page
      * @param document the document
@@ -851,6 +853,10 @@ public class InsuranceDocument {
         left = SIDE + placed.width() + LogoDrawing.GAP;
       }
       float right = document.getPageSize().getWidth() - SIDE - CODE_AREA - WIDE_GAP;
+      canvas.addTemplate(
+          Objects.requireNonNull(checkCode),
+          document.getPageSize().getWidth() - SIDE - CODE_AREA,
+          top - CODE_AREA);
       ColumnText column = new ColumnText(canvas);
       column.setSimpleColumn(left, top - HEADER_HEIGHT, right, top);
       Paragraph name =
@@ -886,7 +892,6 @@ public class InsuranceDocument {
         column.addElement(
             headLine("Vorstand: " + PdfText.printable(board), font(regular, FINE_SIZE), placed));
       }
-      // The area at the top right stays free for the check code of #73 (FR-010).
       if (ColumnText.hasMoreText(column.go())) {
         throw new LetterheadTooLongException(LetterheadTooLongException.Part.HEADER);
       }

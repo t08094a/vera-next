@@ -55,6 +55,13 @@ Der angekündigte Lesezugriff der Geschäftsstelle ist da (ADR 0041). Eigene Ere
 nennt. Es bleibt bei der Regel: erst das Ereignis, dann die Daten. Die Zahl neuer Meldungen nennt kein Mandat und wird nicht
 protokolliert. Nachweise: `OfficeNoticesIT.recordsReads`, `OfficeNoticesIT.noDataWithoutReadEvent`, `OfficeQueriesIT`.
 
+## Nachtrag 2026-12-29 (Feature 047)
+
+Die Prüfung eines vorgelegten Versicherungsscheins (ADR 0042) zeigt Eckdaten eines Mandats und ist damit ein Lesezugriff. Jede Prüfung,
+auch die eines alten Prüfcodes, erzeugt `OFFICE_CERTIFICATE_CHECKED` mit Verfahren (`QR_CODE` oder `LEGACY`) und Ergebnis (`GENUINE` oder
+`NOT_GENUINE`), und zwar vor der Antwort. Das Mandat steht nur bei einem echten Code dabei, der Code selbst nie. Nachweise:
+`CertificateCheckIT.noResultWithoutEvent`, `LegacyCheckIT`.
+
 ## Nachtrag 2026-12-29 (Feature 048)
 
 Die Auswertung der freien Positionen liest alle laufenden Mandate (ADR 0043). Ihr Ereignis `OTHER_POSITIONS_READ` nennt deshalb nicht

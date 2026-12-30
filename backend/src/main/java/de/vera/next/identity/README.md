@@ -159,3 +159,11 @@ verbindbar. Beide stehen nicht in `SELF_GRANTABLE`: Ein Administrator gibt sie s
 `OFFICE_MANAGER`; die Seiten unter `/geschaeftsstelle` sind erreichbar wie alle übrigen.
 
 **Tests zusätzlich**: `RoleManagementIT`, `AuthorizationMatrixIT`, `HttpSurfaceIT`.
+
+## Ergänzung Feature 047
+
+**Zugriffsregeln zusätzlich**: `POST /api/office/checks` und `POST /api/office/legacy-checks` mit beiden Faktoren und einer der beiden Rollen der
+Geschäftsstelle, weil eine Prüfung nichts ändert. Die Seite `/pruefung` ist ohne Anmeldung erreichbar wie alle übrigen und zeigt dann
+nur die Anmeldung.
+
+**Tests zusätzlich**: `AuthorizationMatrixIT`, `HttpSurfaceIT`.

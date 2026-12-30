@@ -108,7 +108,7 @@ export function Layout(): React.JSX.Element {
                 )}
                 {state.step === 'AUTHENTICATED' && isOffice(state) && (
                   <>
-                    <OfficeMenuLink />{' '}
+                    <OfficeMenuLink /> <MenuLink to="/pruefung">Prüfen</MenuLink>{' '}
                   </>
                 )}
                 {state.step === 'AUTHENTICATED' && decidesOnProposals(state) && (

@@ -3,6 +3,7 @@ package de.vera.next.mandate;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.mongodb.client.MongoClient;
+import de.vera.next.mandate.internal.document.QrCodes;
 import de.vera.next.mandate.internal.web.MandateInput;
 import de.vera.next.mandate.internal.web.MandateInput.AddressInput;
 import de.vera.next.support.IdentityTestSupport;
@@ -61,6 +62,33 @@ class VersionDocumentIT extends MandateIntegrationTest {
         .contains(person.username())
         .contains("Neuaufnahme");
     assertThat(count("security_events", new Document("type", "MANDATE_READ"))).isGreaterThan(reads);
+  }
+
+  /**
+   * Every page carries the check code of exactly this version, as a link to the check page of this
+   * instance; it names no personal data (047 FR-001, FR-002).
+   *
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("QR-Code mit Prüfcode der Version auf jeder Seite; V2 trägt einen anderen")
+  void checkCodeOfVersion() throws Exception {
+    TrustedPerson person = loggedIn();
+    String id = createClosedMandate(person);
+    byte[] first = document(person, id, 1).getResponse().getContentAsByteArray();
+    openVersion(person, id);
+    addGeneralPosition(person, id, versionOf(person, id), "deadStock", "600.00");
+    closeVersion(person, id);
+    byte[] second = document(person, id, 2).getResponse().getContentAsByteArray();
+
+    String link = QrCodes.read(first, 1);
+    assertThat(link).matches("https?://[^/]+/pruefung#" + number(id) + "\\.1\\.[0-9A-F]{32}");
+    try (PDDocument pages = Loader.loadPDF(first)) {
+      for (int page = 2; page <= pages.getNumberOfPages(); page++) {
+        assertThat(QrCodes.read(first, page)).as("Seite " + page).isEqualTo(link);
+      }
+    }
+    assertThat(QrCodes.read(second, 1)).contains("#" + number(id) + ".2.").isNotEqualTo(link);
   }
 
   /**

@@ -14,6 +14,8 @@
   als zweite Kopie offline (z. B. versiegelter Umschlag im Tresor der Geschäftsstelle). Nach
   jedem Schlüsselwechsel beide Kopien erneuern. Ohne Schlüsselsatz sind die Mandate in jeder
   Sicherung unlesbar (Risikoakzeptanz R-10).
+- **Schlüssel der Prüfcodes** (`VERA_CHECK_CODE_KEY`, `VERA_CHECK_CODE_PREVIOUS_KEYS`, seit 047): ebenso als zweite Kopie offline. Ohne ihn
+  startet VERA nicht, und gedruckte QR-Codes lassen sich nicht mehr prüfen (maintenance.md, „Prüfcodes“).
 - **Konfiguration**: Umgebungsvariablen und Rollen-Skripte (deploy/mongodb) liegen im
   Repository bzw. im Secret-Dienst.
 

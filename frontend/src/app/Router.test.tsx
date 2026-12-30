@@ -6,6 +6,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
+import { hasPendingCheck, takePendingCheck, watchCheckLink } from '../features/check/checkLink';
 import { navigation } from '../shared/api/client';
 import { listPage } from '../test/mandateList';
 import { reloadWhenRestoredFromCache } from './pageCache';
@@ -143,6 +144,7 @@ describe('Router', () => {
 
   it.each([
     ['ANONYMOUS', '/mandate', '/anmelden'],
+    ['ANONYMOUS', '/pruefung', '/anmelden'],
     ['PASSWORD_CHANGE', '/mandate', '/erstanmeldung/passwort'],
     ['PASSKEY_ENROLLMENT', '/anmelden', '/erstanmeldung/passkey'],
     ['SECOND_FACTOR', '/konto', '/anmelden/zweiter-faktor'],
@@ -249,6 +251,8 @@ describe('Router', () => {
     ['AUTHENTICATED', ['ADMINISTRATOR'], '/geschaeftsstelle/sonstige-positionen'],
     ['AUTHENTICATED', ['TRUSTED_PERSON'], '/vorschlaege'],
     ['AUTHENTICATED', ['ADMINISTRATOR', 'OFFICE_CLERK'], '/geschaeftsstelle'],
+    ['AUTHENTICATED', ['OFFICE_CLERK'], '/pruefung'],
+    ['AUTHENTICATED', ['TRUSTED_PERSON'], '/pruefung'],
   ] as const)('erlaubt im Schritt %s mit Rollen %j die Seite %s', async (step, roles, path) => {
     stubSession(step, roles);
 
@@ -281,18 +285,76 @@ describe('Router', () => {
   });
 
   it.each([['OFFICE_MANAGER'], ['OFFICE_CLERK']] as const)(
-    'zeigt Konten mit der Rolle %s nur „Meldungen“ und das Konto (046 FR-002)',
+    'zeigt Konten mit der Rolle %s nur „Meldungen“, „Prüfen“ und das Konto (046 FR-002, 047)',
     async (role) => {
       stubSession('AUTHENTICATED', [role]);
 
       renderAt('/geschaeftsstelle');
 
       expect(await screen.findByRole('link', { name: 'Meldungen' })).toBeVisible();
+      expect(screen.getByRole('link', { name: 'Prüfen' })).toHaveAttribute('href', '/pruefung');
       expect(screen.getByRole('link', { name: 'Zugang verwalten' })).toBeVisible();
       expect(screen.queryByRole('link', { name: 'Meine Mandate' })).toBeNull();
       expect(screen.queryByRole('link', { name: 'Verwaltung' })).toBeNull();
     },
   );
+
+  describe('mit wartender Prüfung (047 FR-007)', () => {
+    /** An invented check code. */
+    const code = '10042.3.8D7B939A1BBE3AAEE08B822D64D4E576';
+
+    beforeEach(() => {
+      window.history.replaceState(null, '', `/pruefung#${code}`);
+      watchCheckLink()();
+    });
+
+    afterEach(() => {
+      takePendingCheck();
+      window.history.replaceState(null, '', '/');
+    });
+
+    it('bittet vor der Anmeldung nur um die Anmeldung und fragt nichts ab', async () => {
+      const requests = stubSession('ANONYMOUS');
+
+      const router = renderAt('/pruefung');
+
+      expect(
+        await screen.findByText(
+          'Melden Sie sich als Geschäftsstelle an, um den Versicherungsschein zu prüfen.',
+        ),
+      ).toBeVisible();
+      expect(router.state.location.pathname).toBe('/anmelden');
+      expect(hasPendingCheck()).toBe(true);
+      expect(requests.join()).not.toContain('/api/office/');
+    });
+
+    it('bleibt während der Anmeldung beim Schritt der Anmeldung', async () => {
+      stubSession('SECOND_FACTOR', ['OFFICE_CLERK']);
+
+      const router = renderAt('/pruefung');
+
+      await waitFor(() => {
+        expect(router.state.location.pathname).toBe('/anmelden/zweiter-faktor');
+      });
+      expect(hasPendingCheck()).toBe(true);
+    });
+
+    it.each([
+      [['OFFICE_CLERK'], 1],
+      [['TRUSTED_PERSON', 'OFFICE_MANAGER'], 1],
+      [['TRUSTED_PERSON'], 0],
+    ] as const)('öffnet nach der Anmeldung mit %j die Prüfung', async (roles, checks) => {
+      const requests = stubSession('AUTHENTICATED', roles);
+
+      const router = renderAt('/anmelden/zweiter-faktor');
+
+      await waitFor(() => {
+        expect(hasPendingCheck()).toBe(false);
+      });
+      expect(router.state.location.pathname).toBe('/pruefung');
+      expect(requests.filter((call) => call === 'POST /api/office/checks')).toHaveLength(checks);
+    });
+  });
 
   it('zeigt Konten mit beiden Rollen Mandate und Verwaltung', async () => {
     stubSession('AUTHENTICATED', ['ADMINISTRATOR', 'TRUSTED_PERSON']);

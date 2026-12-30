@@ -4,10 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jayway.jsonpath.JsonPath;
 import com.mongodb.client.MongoClient;
+import de.vera.next.mandate.internal.document.QrCodes;
 import de.vera.next.support.MongoTestSupport;
 import java.util.Date;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.text.PDFTextStripper;
 import org.bson.Document;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -220,6 +222,37 @@ class VersionOutputIT extends MandateIntegrationTest {
 
     assertThat(result.getResponse().getStatus()).isEqualTo(409);
     assertThat(body(result)).contains("DOCUMENT_DAMAGED");
+  }
+
+  /**
+   * Every printed page has the QR code, a blank page for duplex printing has none (047 FR-001).
+   *
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("Ausgabe mit Druckprofil: QR-Code auf jeder Seite, nur nicht auf Leerseiten")
+  void checkCodeInOutput() throws Exception {
+    TrustedPerson person = loggedIn();
+    String id = createClosedMandate(person);
+    String link = QrCodes.read(document(person, id), 1);
+
+    byte[] pdf = output(person, id, "PRINT", "complete").getResponse().getContentAsByteArray();
+
+    int withCode = 0;
+    try (PDDocument printed = Loader.loadPDF(pdf)) {
+      for (int page = 1; page <= printed.getNumberOfPages(); page++) {
+        PDFTextStripper stripper = new PDFTextStripper();
+        stripper.setStartPage(page);
+        stripper.setEndPage(page);
+        if (stripper.getText(printed).isBlank()) {
+          assertThat(QrCodes.present(pdf, page)).as("Leerseite " + page).isFalse();
+        } else {
+          assertThat(QrCodes.read(pdf, page)).as("Seite " + page).isEqualTo(link);
+          withCode++;
+        }
+      }
+    }
+    assertThat(withCode).isGreaterThanOrEqualTo(2);
   }
 
   /**

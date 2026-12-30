@@ -2910,6 +2910,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/office/checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Prüfcode eines Versicherungsscheins prüfen, OFFICE_MANAGER und OFFICE_CLERK (047 FR-006)
+         * @description Ändert nichts; POST, damit Prüfdaten nie in einer Adresse stehen. NOT_GENUINE hat immer denselben Rumpf, ob Mandat, Version oder Signatur falsch sind oder das Mandat gelöscht oder eingeschränkt ist. Protokolliert vor der Antwort. Nach 20 nicht passenden Codes in 10 Minuten 429.
+         */
+        post: operations["checkCertificate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/office/legacy-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Prüfcode aus dem Altsystem prüfen, OFFICE_MANAGER und OFFICE_CLERK (047 FR-013)
+         * @description Deckt nur Gesamtsumme und Anzahl der Positionen ab, nicht Mandatsnummer, Name und Datum. Ändert nichts; dieselben Grenzen wie checkCertificate.
+         */
+        post: operations["checkLegacyCertificate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/exports": {
         parameters: {
             query?: never;
@@ -4956,6 +4996,49 @@ export interface components {
                 /** Format: date-time */
                 answeredAt: string | null;
             }[];
+        };
+        CertificateCheckRequest: {
+            /** @description Mandatsnummer, Version und Signatur aus dem QR-Code */
+            code: string;
+        };
+        /** @enum {string} */
+        CertificateCheckOutcome: "GENUINE" | "NOT_GENUINE";
+        CertificateCheck: {
+            result: components["schemas"]["CertificateCheckOutcome"];
+            /** @description Eckdaten der geprüften Version zum Vergleich mit dem Ausdruck; nur bei GENUINE */
+            certificate: components["schemas"]["CheckedCertificate"] | null;
+        };
+        CheckedCertificate: {
+            mandateNumber: number;
+            versionNumber: number;
+            policyholderName: string;
+            totalSum: components["schemas"]["TotalAmount"];
+            positionCount: number;
+            /** Format: date */
+            validFrom: string;
+            /** Format: date-time */
+            closedAt: string;
+            /** @description Neueste geltende Version des Mandats; leer, wenn keine gilt */
+            currentVersion: number | null;
+            /**
+             * Format: date-time
+             * @description Aufhebung dieser Version (045)
+             */
+            liftedAt: string | null;
+            /**
+             * Format: date
+             * @description Vertragsende einer geltenden Kündigung
+             */
+            contractEndsOn: string | null;
+        };
+        LegacyCertificateCheckRequest: {
+            /** @description Gesamtsumme in ganzen Euro */
+            totalSum: number;
+            positionCount: number;
+            code: string;
+        };
+        LegacyCertificateCheck: {
+            result: components["schemas"]["CertificateCheckOutcome"];
         };
         OfficeNoticeCount: {
             newItems: number;
@@ -12478,6 +12561,100 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["ReadNotLogged"];
+        };
+    };
+    checkCertificate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CertificateCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description Ergebnis */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CertificateCheck"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description CHECK_NOT_POSSIBLE: Die Version lässt sich derzeit nicht lesen */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Feldfehler: code (INVALID_FORMAT) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["ReadNotLogged"];
+        };
+    };
+    checkLegacyCertificate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LegacyCertificateCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description Ergebnis */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LegacyCertificateCheck"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description LEGACY_CHECK_UNAVAILABLE: Das Geheimnis des Altsystems ist nicht hinterlegt */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Feldfehler: totalSum, positionCount (OUT_OF_RANGE), code (INVALID_FORMAT) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             429: components["responses"]["LimitExceeded"];
             503: components["responses"]["ReadNotLogged"];
         };

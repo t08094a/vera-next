@@ -21,8 +21,9 @@ import org.jspecify.annotations.Nullable;
  * {@value #DETAIL_CHECKSUM} with a SHA-256 value in hexadecimal (005). The days {@value
  * #DETAIL_REFERENCE_DATE} and {@value #DETAIL_CUTOFF_DATE} and the counts {@value
  * #DETAIL_RAISED_COUNT} and {@value #DETAIL_ARCHIVED_COUNT} of a contribution collection only take
- * digits (027). The note of a deletion hold has no key and can never be stored (004 FR-011). The
- * user is only set if known.
+ * digits (027). {@value #DETAIL_RESULT} is the result of a check of a certificate (047). The note
+ * of a deletion hold has no key and can never be stored (004 FR-011). The user is only set if
+ * known.
  *
  * @param occurredAt time of the event, stored in UTC
  * @param type kind of event
@@ -112,6 +113,9 @@ public record SecurityEvent(
   /** Detail key: number of archived mandates in a collection (027 FR-012). */
   public static final String DETAIL_ARCHIVED_COUNT = "archivedCount";
 
+  /** Detail key: the result of a check of a certificate, {@code GENUINE} or not (047 FR-016). */
+  public static final String DETAIL_RESULT = "result";
+
   private static final Set<String> DETAIL_KEYS =
       Set.of(
           DETAIL_ACTOR,
@@ -135,7 +139,8 @@ public record SecurityEvent(
           DETAIL_REFERENCE_DATE,
           DETAIL_CUTOFF_DATE,
           DETAIL_RAISED_COUNT,
-          DETAIL_ARCHIVED_COUNT);
+          DETAIL_ARCHIVED_COUNT,
+          DETAIL_RESULT);
 
   /** Plain values only: constants or numbers, never free text. */
   private static final Pattern DETAIL_VALUE = Pattern.compile("[A-Z][A-Z_]{0,39}|[0-9]{1,12}");

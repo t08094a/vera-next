@@ -167,15 +167,20 @@ class HttpSurfaceIT extends MandateIntegrationTest {
   }
 
   /**
-   * The notices of the office (046) open the application on a reload or a bookmark.
+   * The notices (046) and the check page (047) of the office open the application on a reload or a
+   * bookmark.
    *
    * @throws Exception if a request fails
    */
   @Test
-  @DisplayName("046: Liste und Meldung öffnen die Anwendung auch beim direkten Aufruf")
+  @DisplayName(
+      "046, 047: Liste, Meldung und Prüfseite öffnen die Anwendung auch beim direkten Aufruf")
   void servesOfficePages() throws Exception {
     for (String path :
-        List.of("/geschaeftsstelle", "/geschaeftsstelle/meldungen/AAAAAAAAAAAAAAAAAAAAAA")) {
+        List.of(
+            "/geschaeftsstelle",
+            "/geschaeftsstelle/meldungen/AAAAAAAAAAAAAAAAAAAAAA",
+            "/pruefung")) {
       MvcResult result = mvc.perform(MockMvcRequestBuilders.get(path)).andReturn();
       assertThat(result.getResponse().getStatus()).as(path).isEqualTo(200);
       assertThat(result.getResponse().getForwardedUrl()).as(path).isEqualTo("/index.html");

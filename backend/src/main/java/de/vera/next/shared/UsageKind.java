@@ -89,6 +89,15 @@ public enum UsageKind {
   /** Answer of a trusted person to a query of the office, per calendar day, fixed (046 FR-017). */
   QUERY_ANSWER,
 
+  /** Check of a certificate by the office, per 10 minutes, fixed (047 FR-017). */
+  CERTIFICATE_CHECK,
+
+  /**
+   * Check of a certificate whose code does not match, per 10 minutes, fixed; when used up, every
+   * further check is refused (047 FR-017).
+   */
+  CERTIFICATE_CHECK_FAILED,
+
   /** Proposal of a position as template for everybody, per calendar day, fixed (048 FR-003). */
   TEMPLATE_PROPOSAL,
 

@@ -32,6 +32,12 @@ final class SampleInput {
   /** Invented date for member since, valid from and the version. */
   private static final LocalDate SAMPLE_DATE = LocalDate.of(2026, 1, 1);
 
+  /**
+   * Text of the QR code of the sample: of a similar length as a real one, but no code (047 FR-005).
+   */
+  private static final String CHECK_LINK =
+      "PROBEDOKUMENT. DIESER QR-CODE IST KEIN PRUEFCODE UND BESTEHT KEINE PRUEFUNG.";
+
   /** Utility class. */
   private SampleInput() {}
 
@@ -99,6 +105,7 @@ final class SampleInput {
             "Max Beispiel (Probedokument)", "09123 4567", "0171 1234567", "max@example.org"),
         "Beispielbank",
         null,
-        TRACTOR_LIMIT);
+        TRACTOR_LIMIT,
+        CHECK_LINK);
   }
 }
