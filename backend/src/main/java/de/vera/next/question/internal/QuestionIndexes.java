@@ -43,10 +43,10 @@ class QuestionIndexes implements SmartLifecycle {
             .on(Question.CHANGED_AT, Sort.Direction.DESC)
             .on("_id", Sort.Direction.ASC));
     indexes.createIndex(
-        ascending(Question.STATUS)
-            .on(Question.SINCE, Sort.Direction.ASC)
+        ascending(Question.STATUS_FIELD)
+            .on(Question.SINCE_FIELD, Sort.Direction.ASC)
             .on("_id", Sort.Direction.ASC));
-    indexes.createIndex(ascending(Question.ASKED_BY).on(Question.UNREAD, Sort.Direction.ASC));
+    indexes.createIndex(ascending(Question.ASKED_BY).on(Question.UNREAD_FIELD, Sort.Direction.ASC));
     indexes.createIndex(ascending(Question.MANDATE_ID));
     indexes.createIndex(ascending(Question.EXPIRES_AT).expire(0, TimeUnit.SECONDS));
     running = true;

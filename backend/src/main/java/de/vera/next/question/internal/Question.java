@@ -56,26 +56,26 @@ record Question(
   static final String MANDATE_ID = "mandateId";
 
   /** Field with the status. */
-  static final String STATUS = "status";
+  static final String STATUS_FIELD = "status";
 
   /** Field with the entries. */
-  static final String ENTRIES = "entries";
+  static final String ENTRIES_FIELD = "entries";
 
   /** Field with the time of the last change. */
   static final String CHANGED_AT = "changedAt";
 
   /** Field with the time since when the status holds. */
-  static final String SINCE = "since";
+  static final String SINCE_FIELD = "since";
 
   /** Field with whether something is new for the trusted person. */
-  static final String UNREAD = "unread";
+  static final String UNREAD_FIELD = "unread";
 
   /** Field with the time the database removes the question; missing while it waits (FR-019). */
   static final String EXPIRES_AT = "expiresAt";
 
   private static final String MANDATE_NUMBER = "mandateNumber";
   private static final String DATA_KEY = "dataKey";
-  private static final String SUBJECT = "subject";
+  private static final String SUBJECT_FIELD = "subject";
   private static final String ASKED_AT = "askedAt";
 
   /**
@@ -245,14 +245,14 @@ record Question(
       document.append(MANDATE_ID, mandate.id()).append(MANDATE_NUMBER, mandate.number());
     }
     document
-        .append(STATUS, status.name())
+        .append(STATUS_FIELD, status.name())
         .append(DATA_KEY, new Binary(dataKey.bytes()))
-        .append(SUBJECT, subject)
-        .append(ENTRIES, entries.stream().map(Entry::toBson).toList())
+        .append(SUBJECT_FIELD, subject)
+        .append(ENTRIES_FIELD, entries.stream().map(Entry::toBson).toList())
         .append(ASKED_AT, Date.from(askedAt))
         .append(CHANGED_AT, Date.from(changedAt))
-        .append(SINCE, Date.from(since))
-        .append(UNREAD, unread);
+        .append(SINCE_FIELD, Date.from(since))
+        .append(UNREAD_FIELD, unread);
     if (status != QuestionStatus.WAITING) {
       document.append(EXPIRES_AT, Date.from(changedAt.plus(KEPT)));
     }
@@ -271,16 +271,17 @@ record Question(
         stored.getString("_id"),
         new UserId(stored.get(ASKED_BY, UUID.class)),
         mandateId == null ? null : new Mandate(mandateId, stored.getInteger(MANDATE_NUMBER)),
-        QuestionStatus.valueOf(stored.getString(STATUS)),
+        QuestionStatus.valueOf(stored.getString(STATUS_FIELD)),
         WrappedDataKey.of(stored.get(DATA_KEY, Binary.class).getData()),
-        stored.get(SUBJECT, Binary.class),
-        Objects.requireNonNullElse(stored.getList(ENTRIES, Document.class), List.<Document>of())
+        stored.get(SUBJECT_FIELD, Binary.class),
+        Objects.requireNonNullElse(
+                stored.getList(ENTRIES_FIELD, Document.class), List.<Document>of())
             .stream()
             .map(Entry::fromBson)
             .toList(),
         stored.getDate(ASKED_AT).toInstant(),
         stored.getDate(CHANGED_AT).toInstant(),
-        stored.getDate(SINCE).toInstant(),
-        stored.getBoolean(UNREAD));
+        stored.getDate(SINCE_FIELD).toInstant(),
+        stored.getBoolean(UNREAD_FIELD));
   }
 }

@@ -67,7 +67,7 @@ class QuestionStore {
     return Optional.ofNullable(
             mongo.findAndModify(
                 Query.query(where("_id").is(id).and(Question.ASKED_BY).is(askedBy.value())),
-                new Update().set(Question.UNREAD, false),
+                new Update().set(Question.UNREAD_FIELD, false),
                 FindAndModifyOptions.options().returnNew(true),
                 Document.class,
                 COLLECTION))
@@ -100,7 +100,7 @@ class QuestionStore {
    * @return the number
    */
   long countUnread(UserId askedBy) {
-    return count(by(askedBy).and(Question.UNREAD).is(true));
+    return count(by(askedBy).and(Question.UNREAD_FIELD).is(true));
   }
 
   /**
@@ -138,7 +138,7 @@ class QuestionStore {
   List<Question> pageIn(QuestionStatus status, int page, int size) {
     Sort.Direction direction =
         status == QuestionStatus.WAITING ? Sort.Direction.ASC : Sort.Direction.DESC;
-    return page(in(status), Sort.by(direction, Question.SINCE, "_id"), page, size);
+    return page(in(status), Sort.by(direction, Question.SINCE_FIELD, "_id"), page, size);
   }
 
   /**
@@ -174,7 +174,7 @@ class QuestionStore {
    */
   private List<Question> page(Criteria selected, Sort sort, int page, int size) {
     Query query = Query.query(selected).with(sort).skip((long) page * size).limit(size);
-    query.fields().exclude(Question.ENTRIES);
+    query.fields().exclude(Question.ENTRIES_FIELD);
     return mongo.find(query, Document.class, COLLECTION).stream().map(Question::fromBson).toList();
   }
 
@@ -205,6 +205,6 @@ class QuestionStore {
    * @return the criteria
    */
   private static Criteria in(QuestionStatus status) {
-    return where(Question.STATUS).is(status.name());
+    return where(Question.STATUS_FIELD).is(status.name());
   }
 }
