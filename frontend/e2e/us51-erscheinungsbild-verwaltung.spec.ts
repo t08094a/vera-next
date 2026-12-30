@@ -22,6 +22,7 @@ const PAGES = [
   'Freigaben',
   'Einladungscodes',
   'Konten und Rollen',
+  'Übergaben bei Ausfall',
   'Aufbewahrung',
   'Umsatzsteuersätze',
   'Prüfgrenzen',

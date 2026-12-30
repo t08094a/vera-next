@@ -497,7 +497,8 @@ gesperrtem Konto), `TransferOffers` (prüft und legt ein Angebot an), `TransferA
 ist der einzige Zugang dieses Pakets zu den Mandaten.
 
 **Daten zusätzlich**: `mandate_transfers`: Personen, Grund, Stand und je Mandat Kennung und Nummer, keine Namen und Inhalte. Ein eindeutiger
-Teilindex auf `mandates.id` lässt je Mandat nur ein offenes Angebot zu; beendete enden nach 731 Tagen (TTL `expiresAt`).
+Teilindex auf `mandates.id` lässt je Mandat nur ein offenes Angebot zu; beendete enden nach 731 Tagen (TTL `expiresAt`). `TransferIndexes` legt beides nur
+in der Webanwendung an; der Löschlauf hat keine Rechte auf die Sammlung.
 
 **Regeln**:
 

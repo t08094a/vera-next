@@ -10,14 +10,10 @@ import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 import org.bson.Document;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
-import org.springframework.data.mongodb.core.index.Index;
-import org.springframework.data.mongodb.core.index.IndexOperations;
-import org.springframework.data.mongodb.core.index.PartialIndexFilter;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
@@ -40,7 +36,8 @@ public class TransferStore {
   /** Most transfers of a list; a technical limit. */
   static final int MAX_LISTED = 200;
 
-  private static final String MANDATE_IDS = Transfer.MANDATES + ".id";
+  /** The IDs of the mandates of a transfer. */
+  static final String MANDATE_IDS = Transfer.MANDATES + ".id";
 
   private final MongoTemplate mongo;
 
@@ -51,31 +48,6 @@ public class TransferStore {
    */
   TransferStore(MongoTemplate mongo) {
     this.mongo = mongo;
-  }
-
-  /**
-   * Creates the collection and its indexes; idempotent.
-   *
-   * @param mongo the template
-   */
-  public static void createIndexes(MongoTemplate mongo) {
-    // The collection exists before the first transaction writes to it.
-    if (!mongo.collectionExists(COLLECTION)) {
-      mongo.createCollection(COLLECTION);
-    }
-    IndexOperations indexes = mongo.indexOps(COLLECTION);
-    indexes.createIndex(
-        new Index()
-            .named("one_open_transfer_per_mandate")
-            .on(MANDATE_IDS, Sort.Direction.ASC)
-            .unique()
-            .partial(PartialIndexFilter.of(where(Transfer.STATUS).is(TransferStatus.OPEN.name()))));
-    for (String field : List.of(Transfer.FROM, Transfer.TO, Transfer.BY_STAFF)) {
-      indexes.createIndex(
-          new Index().on(field, Sort.Direction.ASC).on(Transfer.OFFERED_AT, Sort.Direction.DESC));
-    }
-    indexes.createIndex(
-        new Index().on(Transfer.EXPIRES_AT, Sort.Direction.ASC).expire(0, TimeUnit.SECONDS));
   }
 
   /**

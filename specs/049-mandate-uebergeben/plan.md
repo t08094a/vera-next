@@ -100,7 +100,7 @@ backend/src/main/java/de/vera/next/
 ├── mandate/MandatesTransferred.java, mandate/TransferReason.java, mandate/README.md
 ├── mandate/internal/                # TransferableMandates (Zugang des Pakets transfer zu Mandaten), MandateRepository, MandateIndexes,
 │                                    #   MandateDocument, RetentionFields, draft/DraftStore
-├── mandate/internal/transfer/       # Transfer, TransferStatus, Obstacle, TransferStore, TransferPeople, TransferStaff,
+├── mandate/internal/transfer/       # Transfer, TransferStatus, Obstacle, TransferStore, TransferIndexes, TransferPeople, TransferStaff,
 │                                    #   MandateTransfers (Vertrauensperson), AbsenceTransfers, TransferAcceptance, TransferViews
 ├── mandate/internal/transfer/web/   # MandateTransferController, AbsenceTransferController
 ├── identity/                        # AccountDirectory; internal: MongoAccountDirectory, SecurityConfiguration
