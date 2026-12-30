@@ -22,7 +22,7 @@
 
 ## Weitere Punkte
 
-- **Restrisiko R-37** (altes Verfahren) steht in docs/risk-acceptance.md. Die Entscheidung liegt bei Jochen.
+- **Restrisiko R-37** (altes Verfahren) steht in docs/risk-acceptance.md. Jochen hat es am 2026-12-30 mit Auflage akzeptiert.
 - **Antwortzeit**: Ein Code zu einem vorhandenen Mandat dauert etwas länger als einer zu einem unbekannten, weil VERA die Version
   entschlüsselt. Daraus lässt sich höchstens schließen, dass es eine Mandatsnummer gibt. Prüfen darf nur die Geschäftsstelle, die diese
   Mandate in den Meldungen ohnehin sieht; deshalb ohne eigene Maßnahme.
