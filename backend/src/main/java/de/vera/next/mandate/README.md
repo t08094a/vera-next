@@ -484,6 +484,24 @@ kollidieren, damit kein Text zurückbleibt.
 **Tests zusätzlich** (im Modul `office`, weil sie eine Meldung brauchen): `OfficeQueriesIT`, `QueryKeyMaintenanceIT`,
 `OfficeCertificateIT`, `OfficeRemovalIT`; außerdem `ReduceIT.removesQueries`, `MarkerValueLeakIT.officeMarkersNowhere`.
 
+## Ergänzung Feature 047
+
+**Prüfcode als QR-Code** (specs/047-pruefcode-qr, ADR 0042). `CheckCodes` signiert die Eckdaten einer Version mit `VERA_CHECK_CODE_KEY` und
+bildet den Link für den QR-Code. `VersionDocuments` gibt ihn an `document.InsuranceDocument` weiter; `document.CheckCodeDrawing` zeichnet ihn
+als Vektoren auf jede Seite, auch auf das Inhaltsverzeichnis, nicht auf leere Seiten für den doppelseitigen Druck. Ältere gespeicherte
+Dokumente bleiben ohne QR-Code. Das Probedokument der Organisation trägt einen, der nirgends gilt.
+
+**Veröffentlicht zusätzlich**, nur für `office`: `CertificateChecks` mit `CheckedCertificate`. `CertificateCheckService` berechnet die Signatur aus
+der gespeicherten Version neu; gespeichert wird nichts. Die Schnittstelle prüft keine Person: Rolle, Grenzen und Protokoll sind Sache des
+Aufrufers. Unbekannte, gelöschte und eingeschränkte Mandate liefern dasselbe leere Ergebnis wie ein falscher Code; ist die Version nicht
+lesbar, folgt `CHECK_NOT_POSSIBLE`.
+
+**Regel**: Der Schlüssel steht in keinem Log und keiner Fehlermeldung. Wer signierte Felder ändert, braucht eine neue Fassung des Zwecks in
+`CheckCodes`, sonst gelten gedruckte Codes nicht mehr.
+
+**Tests zusätzlich**: `CheckCodesTest`, `InsuranceDocumentTest`, `VersionDocumentIT.checkCodeOfVersion`, `VersionOutputIT.checkCodeInOutput`; im
+Modul `office` `CertificateCheckIT`.
+
 ## Ergänzung Feature 049
 
 **Mandate übergeben** (specs/049-mandate-uebergeben, ADR 0044). `ownerId` ändert nur die Annahme einer Übergabe; kein anderes Modul kann das.

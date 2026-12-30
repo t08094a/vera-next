@@ -367,6 +367,12 @@ public enum SecurityEventType {
   OFFICE_QUERY_ANSWERED,
 
   /**
+   * The office checked the code of a certificate (047 FR-016): method as {@code kind}, {@code
+   * GENUINE} or {@code NOT_GENUINE} as {@code result}; the mandate as subject only if genuine.
+   */
+  OFFICE_CERTIFICATE_CHECKED,
+
+  /**
    * Numbers or names of mandates were read to hand them over (049 FR-020): the shown transfers and
    * mandates as subjects.
    */

@@ -43,6 +43,10 @@ class InsuranceDocumentTest {
 
   private static final Instant CLOSED = Instant.parse("2026-12-22T09:15:00Z");
 
+  /** A link of usual length with an invented signature (047 research R3). */
+  private static final String CHECK_LINK =
+      "https://vera.example.org/pruefung#10042.1.00112233445566778899AABBCCDDEEFF";
+
   private final InsuranceDocument builder = new InsuranceDocument();
 
   /** Page 1 holds every block in the order of the old system, A4 portrait, one page. */
@@ -193,7 +197,8 @@ class InsuranceDocumentTest {
         input.trustedPerson(),
         input.bankName(),
         input.bic(),
-        input.tractorLimit());
+        input.tractorLimit(),
+        input.checkLink());
   }
 
   /**
@@ -433,6 +438,113 @@ class InsuranceDocumentTest {
     }
   }
 
+  /** Every page of certificate and contents carries the same QR code, without text (047 FR-001). */
+  @Test
+  @DisplayName("047: derselbe QR-Code auf jeder Seite, kein Prüfcode als Text")
+  void checkCodeOnEveryPage() throws Exception {
+    List<Position> many = new ArrayList<>();
+    for (int i = 0; i < 200; i++) {
+      many.add(general("p" + i, "deadStock", "Gerät " + i, "100", null, null));
+    }
+    byte[] pdf = builder.create(input(content(many, "")));
+
+    try (PDDocument document = Loader.loadPDF(pdf)) {
+      assertThat(document.getNumberOfPages()).isGreaterThan(3);
+      for (int page = 1; page <= document.getNumberOfPages(); page++) {
+        assertThat(QrCodes.read(pdf, page)).as("Seite " + page).isEqualTo(CHECK_LINK);
+      }
+      assertThat(new PDFTextStripper().getText(document)).doesNotContain("00112233", "pruefung#");
+    }
+  }
+
+  /** The code fills the area kept free by 021 FR-010 with a quiet zone of four modules (FR-004). */
+  @Test
+  @DisplayName("047: Lage oben rechts, 62 pt breit, vier Module Ruhezone, Fehlerkorrektur M")
+  void checkCodeArea() throws Exception {
+    java.awt.image.BufferedImage image =
+        QrCodes.render(builder.create(input(content(positions(), ""))), 1, 288);
+    int unit = 4;
+    int left = Math.round((595.3f - 42 - 62) * unit);
+    int top = 30 * unit;
+    int size = 62 * unit;
+    int quiet = 4 * size / 37;
+
+    for (int offset = 2; offset < quiet; offset++) {
+      for (int along = -quiet + 2; along < size + quiet - 2; along++) {
+        assertThat(QrCodes.isLight(image, left + along, top - offset)).isTrue();
+        assertThat(QrCodes.isLight(image, left + along, top + size + offset)).isTrue();
+        assertThat(QrCodes.isLight(image, left - offset, top + along)).isTrue();
+        assertThat(QrCodes.isLight(image, left + size + offset, top + along)).isTrue();
+      }
+    }
+    assertThat(QrCodes.isLight(image, left + 4, top + 4)).as("Ecke des Suchmusters").isFalse();
+    assertThat(QrCodes.errorCorrection(image)).isEqualTo("M");
+  }
+
+  /** Bad prints stay readable (047 SC-002). */
+  @Test
+  @DisplayName("047: lesbar in Schwarzweiß mit 150 dpi, unscharf, gedreht und auf 71 % verkleinert")
+  void checkCodeSurvivesPrintAndScan() throws Exception {
+    byte[] pdf = builder.create(input(content(positions(), "")));
+    java.awt.image.BufferedImage scan = QrCodes.render(pdf, 1, 150);
+
+    assertThat(QrCodes.read(QrCodes.blackAndWhite(scan))).isEqualTo(CHECK_LINK);
+    assertThat(QrCodes.read(QrCodes.blurred(scan))).isEqualTo(CHECK_LINK);
+    assertThat(QrCodes.read(QrCodes.rotated(scan, 4))).isEqualTo(CHECK_LINK);
+    assertThat(QrCodes.read(QrCodes.scaled(scan, 0.71))).isEqualTo(CHECK_LINK);
+  }
+
+  /** The longest numbers and a long address still fit and stay readable. */
+  @Test
+  @DisplayName("047: lange Adresse und größte Nummern bleiben lesbar")
+  void longestCheckLink() throws Exception {
+    String link =
+        "https://versicherungsscheine.sehr-langer-vereinsname.example.org/pruefung#999999999.99999."
+            + "F".repeat(32);
+
+    byte[] pdf = builder.create(withCheckLink(input(content(positions(), "")), link));
+
+    assertThat(QrCodes.read(QrCodes.blackAndWhite(QrCodes.render(pdf, 1, 200)))).isEqualTo(link);
+  }
+
+  /** The sample shows where the code stands, but it is no check code (047 FR-005). */
+  @Test
+  @DisplayName("047: Probedokument mit einem QR-Code, der kein Prüfcode ist")
+  void sampleCheckCode() throws Exception {
+    byte[] pdf =
+        builder.sample("Beispielverein", input(content(positions(), "")).letterhead(), null);
+
+    assertThat(QrCodes.read(pdf, 1)).startsWith("PROBEDOKUMENT").doesNotContain("#", "http");
+    assertThat(QrCodes.read(pdf, 2)).isEqualTo(QrCodes.read(pdf, 1));
+  }
+
+  /**
+   * The input with another text of the QR code.
+   *
+   * @param input the input
+   * @param link the text
+   * @return the changed input
+   */
+  private static DocumentInput withCheckLink(DocumentInput input, String link) {
+    return new DocumentInput(
+        input.organisationName(),
+        input.letterhead(),
+        input.logo(),
+        input.mandateNumber(),
+        input.versionNumber(),
+        input.kind(),
+        input.validFrom(),
+        input.closedAt(),
+        input.content(),
+        input.totalSumNew(),
+        input.totalSumPrevious(),
+        input.trustedPerson(),
+        input.bankName(),
+        input.bic(),
+        input.tractorLimit(),
+        link);
+  }
+
   /**
    * The text of one page in reading order.
    *
@@ -494,7 +606,8 @@ class InsuranceDocumentTest {
         trustedPerson,
         "Beispielbank",
         "COBADEFFXXX",
-        new BigDecimal("50000"));
+        new BigDecimal("50000"),
+        CHECK_LINK);
   }
 
   /**
@@ -690,7 +803,7 @@ class InsuranceDocumentTest {
     try (PDDocument document = Loader.loadPDF(pdf)) {
       assertThat(document.getNumberOfPages()).isGreaterThanOrEqualTo(2);
       for (int page = 0; page < document.getNumberOfPages(); page++) {
-        List<Placed> placed = placed(document, page);
+        List<Placed> placed = logos(document, page);
         assertThat(placed).hasSize(1);
         Placed image = placed.getFirst();
         assertThat(image.form()).isFalse();
@@ -721,7 +834,7 @@ class InsuranceDocumentTest {
             withLogo(input(content(positions(), "")), logo(LogoImage.Type.SVG, svg, 100, 200)));
 
     try (PDDocument document = Loader.loadPDF(pdf)) {
-      List<Placed> placed = placed(document, 0);
+      List<Placed> placed = logos(document, 0);
       assertThat(placed).hasSize(1);
       assertThat(placed.getFirst().form()).isTrue();
       assertThat(placed.getFirst().height())
@@ -746,7 +859,7 @@ class InsuranceDocumentTest {
     byte[] pdf = builder.create(input(content(positions(), "")));
 
     try (PDDocument document = Loader.loadPDF(pdf)) {
-      assertThat(placed(document, 0)).isEmpty();
+      assertThat(logos(document, 0)).isEmpty();
       assertThat(firstX(document, 1, "Beispielverein"))
           .isCloseTo(SIDE, org.assertj.core.data.Offset.offset(1f));
     }
@@ -825,7 +938,8 @@ class InsuranceDocumentTest {
         input.trustedPerson(),
         input.bankName(),
         input.bic(),
-        input.tractorLimit());
+        input.tractorLimit(),
+        input.checkLink());
   }
 
   /**
@@ -870,6 +984,20 @@ class InsuranceDocumentTest {
    * @param height the height in points
    */
   private record Placed(boolean form, float x, float y, float width, float height) {}
+
+  /**
+   * What is drawn on a page besides the QR code at the right edge (047).
+   *
+   * @param document the document
+   * @param page the page, from 0
+   * @return the drawn objects
+   * @throws java.io.IOException if the page cannot be read
+   */
+  private static List<Placed> logos(PDDocument document, int page) throws java.io.IOException {
+    return placed(document, page).stream()
+        .filter(drawn -> drawn.x() < PDRectangle.A4.getWidth() / 2)
+        .toList();
+  }
 
   /**
    * The images and forms drawn directly on a page.

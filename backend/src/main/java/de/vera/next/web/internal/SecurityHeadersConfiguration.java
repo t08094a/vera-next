@@ -30,6 +30,18 @@ class SecurityHeadersConfiguration {
           + " font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none';"
           + " form-action 'self'; frame-ancestors 'none'";
 
+  /** Features no page of VERA uses. */
+  private static final String NO_FEATURES = ", microphone=(), geolocation=(), payment=(), usb=()";
+
+  /**
+   * Pages may ask for the camera to scan a check code (047 FR-011). Any page can be the one loaded
+   * first, so the permission is not limited to the check page; the browser still asks the user.
+   */
+  static final String PAGE_PERMISSIONS = "camera=(self)" + NO_FEATURES;
+
+  /** API answers need no feature at all. */
+  static final String API_PERMISSIONS = "camera=()" + NO_FEATURES;
+
   /** API answers are data, never rendered as a document. */
   static final String API_POLICY = "default-src 'none'; frame-ancestors 'none'; sandbox";
 
@@ -70,8 +82,7 @@ class SecurityHeadersConfiguration {
       response.setHeader("Referrer-Policy", "no-referrer");
       response.setHeader("Cross-Origin-Opener-Policy", "same-origin");
       response.setHeader("Cross-Origin-Resource-Policy", "same-origin");
-      response.setHeader(
-          "Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()");
+      response.setHeader("Permissions-Policy", isApi(path) ? API_PERMISSIONS : PAGE_PERMISSIONS);
       chain.doFilter(request, response);
     }
 

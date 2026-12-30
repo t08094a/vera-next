@@ -1178,6 +1178,18 @@ class AuthorizationMatrixIT extends MandateIntegrationTest {
               null,
               OFFICE),
           new Operation(
+              "checkCertificate",
+              HttpMethod.POST,
+              "/api/office/checks",
+              "{\"code\":\"10001.1.00000000000000000000000000000000\"}",
+              OFFICE),
+          new Operation(
+              "checkLegacyCertificate",
+              HttpMethod.POST,
+              "/api/office/legacy-checks",
+              "{\"totalSum\":417000,\"positionCount\":1,\"code\":\"00000000000000000000\"}",
+              OFFICE),
+          new Operation(
               "getAdminPositionTemplates",
               HttpMethod.GET,
               "/api/admin/position-templates",

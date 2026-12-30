@@ -58,6 +58,7 @@ class FrontendRoutes {
     "/beitragseinzug",
     "/geschaeftsstelle",
     "/geschaeftsstelle/meldungen/{id}",
+    "/pruefung",
     "/geschaeftsstelle/uebergaben",
     "/zugang-zuruecksetzen",
     "/zugang-zuruecksetzen/passwort",

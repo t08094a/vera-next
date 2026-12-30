@@ -269,6 +269,7 @@ jobs:
           VERA_SEED_EXTRA_EXPORTERS="$(seq -f 'e2eexport.%02g' 1 7 | paste -sd,)" \
           VERA_EXPORT_FULL_ENABLED=true \
           VERA_LEGACY_IMPORT_KEY=Testschluessel01 \
+          VERA_LEGACY_CHECK_SECRET=Testgeheimnis \
             docker compose --profile app up --build --detach --wait
           # The accounts and then the archived mandates of 004 are created after "healthy".
           timeout 120 sh -c 'until docker compose logs app | grep -q "local_retention_test_data_created"; do sleep 2; done'

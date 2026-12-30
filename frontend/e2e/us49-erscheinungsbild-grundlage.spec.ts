@@ -722,7 +722,7 @@ test('031 Grenzfälle: sehr lange Namen und ein Konto mit allen Rollen', async (
   );
   await page.goto('/mandate');
   await expect(page.locator('.mandate-list tbody tr')).toHaveCount(3);
-  await expect(page.locator('header nav a')).toHaveCount(10);
+  await expect(page.locator('header nav a')).toHaveCount(11);
   expect(await appearanceProblems(page, 'Lange Namen, alle Rollen')).toEqual([]);
   await page.setViewportSize({ width: 1024, height: 768 });
   const { scrollWidth, clientWidth } = await page.evaluate(() => {

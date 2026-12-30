@@ -118,6 +118,11 @@ Neue Ereignistypen `OFFICE_NOTICES_READ`, `OFFICE_NOTICE_READ`, `OFFICE_CERTIFIC
 `DONE`, `REOPENED` oder `QUERY_ASKED`), `OFFICE_QUERIES_READ` und `OFFICE_QUERY_ANSWERED`, nur mit Kennungen, nie mit Namen, Summen
 oder Texten (`SecurityEventLogIT`, `OfficeNoticesIT`, `OfficeQueriesIT`).
 
+## Ergänzung Feature 047
+
+Neuer Ereignistyp `OFFICE_CERTIFICATE_CHECKED` mit `kind` (`QR_CODE` oder `LEGACY`) und `result` (`GENUINE` oder `NOT_GENUINE`). Das Mandat steht
+nur bei einem echten Code dabei, Code, Summe und Name nie (`SecurityEventLogIT`, `CertificateCheckIT`, `LegacyCheckIT`).
+
 ## Ergänzung Feature 049
 
 **Veröffentlicht zusätzlich**: `ChangeAction.TRANSFERRED` (Mandat übergegangen) mit alter und neuer `ownerId`, `transferReason` und

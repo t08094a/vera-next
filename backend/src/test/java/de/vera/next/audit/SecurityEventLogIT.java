@@ -156,6 +156,29 @@ class SecurityEventLogIT {
     }
   }
 
+  /** A check names method and result, never number, sum or code (047 FR-016, FR-019). */
+  @Test
+  @DisplayName("047: Prüfung mit Verfahren und Ergebnis")
+  void recordsCertificateCheck() {
+    events.record(
+        new SecurityEvent(
+            NOW,
+            SecurityEventType.OFFICE_CERTIFICATE_CHECKED,
+            UserId.random(),
+            "203.0.113.7",
+            "corr-1",
+            List.of(),
+            null,
+            Map.of(SecurityEvent.DETAIL_KIND, "LEGACY", SecurityEvent.DETAIL_RESULT, "NOT_GENUINE"),
+            null));
+
+    Document stored = mongo.getCollection("security_events").find().first();
+    assertThat(stored).isNotNull();
+    assertThat(ALLOWED_FIELDS).containsAll(stored.keySet());
+    assertThat(stored.get("details", Document.class))
+        .containsOnly(Map.entry("kind", "LEGACY"), Map.entry("result", "NOT_GENUINE"));
+  }
+
   /** A list with a term is marked as such, without the term (028 FR-016). */
   @Test
   @DisplayName("028: gefilterte Liste nur mit scope=FILTERED und den IDs der Seite")
@@ -442,6 +465,7 @@ class SecurityEventLogIT {
             "OFFICE_NOTICE_CHANGED",
             "OFFICE_QUERIES_READ",
             "OFFICE_QUERY_ANSWERED",
+            "OFFICE_CERTIFICATE_CHECKED",
             "MANDATE_TRANSFERS_READ",
             "MANDATE_TRANSFER_CHANGED");
     assertThat(SecurityFactor.values())

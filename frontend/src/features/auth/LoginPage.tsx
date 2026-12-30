@@ -9,6 +9,7 @@ import { useState, type SyntheticEvent } from 'react';
 import { apiRequest } from '../../shared/api/client';
 import { useSession } from '../../app/SessionContext';
 import { OrganisationIntro } from '../../shared/ui/OrganisationText';
+import { PendingCheckNotice } from '../check/PendingCheckNotice';
 import { LOGIN_FAILED, loginRefusal } from './messages';
 
 /**
@@ -50,6 +51,7 @@ export function LoginPage(): React.JSX.Element {
     <form method="post" className="access-page" onSubmit={(event) => void submit(event)}>
       <h1>Anmelden</h1>
       <OrganisationIntro />
+      <PendingCheckNotice />
       {expired && (
         <p role="status" className="notice">
           Ihre Sitzung ist abgelaufen. Eingaben in Mandatsformularen sind als Entwurf gesichert und

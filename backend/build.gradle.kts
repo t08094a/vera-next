@@ -90,6 +90,8 @@ dependencies {
     implementation(libs.openpdf)
     // Feature 022 (research R1): SVG logos drawn into the PDF; no network, no scripting.
     implementation(libs.jsvg)
+    // Feature 047 (research R5): the QR code of the insurance certificate; no dependencies of its own.
+    implementation(libs.zxing.core)
 
     testImplementation(libs.spring.boot.starter.test)
     testImplementation(libs.spring.boot.starter.webmvc.test)

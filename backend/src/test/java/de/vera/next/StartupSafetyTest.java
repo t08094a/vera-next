@@ -126,6 +126,17 @@ class StartupSafetyTest {
         .hasMessageContaining("VERA_INVITATION_KEY");
   }
 
+  /** Without key for the check codes the application does not start (047 FR-020). */
+  @Test
+  @DisplayName("047: ohne Schlüssel für die Prüfcodes kein Start")
+  void refusesMissingCheckCodeKey() {
+    MockEnvironment environment = production(SECURE_URI).withProperty("vera.check-code.key", " ");
+
+    assertThatThrownBy(() -> check(environment, StartupSafetyTest::noDevelopmentCode))
+        .isInstanceOf(IllegalStateException.class)
+        .hasMessageContaining("VERA_CHECK_CODE_KEY");
+  }
+
   /** Development code on the class path stops the start (FR-059). */
   @Test
   @DisplayName("mit Klassen aus localDev kein Start")
@@ -190,7 +201,8 @@ class StartupSafetyTest {
     return new MockEnvironment()
         .withProperty("spring.mongodb.uri", uri)
         .withProperty("vera.encryption.keyset", "{\"primaryKeyId\":1}")
-        .withProperty("vera.identity.invitation-key", VALID_INVITATION_KEY);
+        .withProperty("vera.identity.invitation-key", VALID_INVITATION_KEY)
+        .withProperty("vera.check-code.key", VALID_INVITATION_KEY);
   }
 
   /**

@@ -40,5 +40,5 @@ wie es beim Abschluss erzeugt wurde, auch wenn sich später Layout, Briefkopf od
   im dann aktuellen Layout, sobald der Briefkopf vollständig ist (beim Start oder nach dem
   Speichern des Briefkopfs); das Speichern ist an den unveränderten Datenschlüssel des Mandats
   gebunden, damit eine gleichzeitige Schlüsselpflege kein unlesbares Dokument hinterlässt.
-- QR-Prüfcode (#73), digitale Unterschrift (#59), Vorschau (#61) und Profile (#71) setzen auf dem
+- QR-Prüfcode (#73, umgesetzt in 047, ADR 0042), digitale Unterschrift (#59), Vorschau (#61) und Profile (#71) setzen auf dem
   gespeicherten Dokument bzw. der Erzeugung auf.
