@@ -649,6 +649,55 @@ class MarkerValueLeakIT extends MandateIntegrationTest {
   }
 
   /**
+   * 050 FR-017, SC-006, T-Q6: neither subject nor texts of a question appear in logs, events,
+   * counters, headers or refusals; they are stored encrypted.
+   *
+   * @param output the captured technical log of the test
+   * @throws Exception if a request fails
+   */
+  @Test
+  @DisplayName("050: Betreff und Beiträge in keinem Log, Ereignis, Zähler, Fehler oder Header")
+  void questionMarkersNowhere(CapturedOutput output) throws Exception {
+    TrustedPerson person = loggedIn();
+    TrustedPerson office = loggedIn();
+    mongo
+        .getCollection("accounts")
+        .updateOne(
+            new Document("_id", office.id().value()),
+            new Document("$set", new Document("roles", List.of("OFFICE_MANAGER"))));
+    String subject = "MarkerBetreff2h";
+    String text = "MarkerFrage6j";
+    String answer = "MarkerAntwort4p";
+    String own = "/api/questions";
+    List<String> outside = new ArrayList<>();
+
+    outside.addAll(refusedTexts(person, own, text));
+    MvcResult asked =
+        postJson(person, own, "{\"subject\":\"" + subject + "\",\"text\":\"" + text + "\"}");
+    assertThat(body(asked)).contains(subject, text);
+    String id = JsonPath.read(body(asked), "$.question.id");
+    String all = "/api/office/questions";
+    MvcResult opened = get(office, all + "/" + id);
+    assertThat(body(opened)).contains(subject, text);
+    outside.add(headers(asked) + headers(opened) + headers(get(office, all)));
+    outside.addAll(refusedTexts(office, all + "/" + id + "/entries", answer));
+    String entry = "{\"text\":\"" + answer + "\",\"seenEntries\":1}";
+    outside.add(headers(postJson(office, all + "/" + id + "/entries", entry)));
+    outside.add(everything(postJson(office, all + "/" + id + "/entries", entry)));
+    outside.add(everything(get(person, own + "/count")));
+    assertThat(body(get(person, own + "/" + id))).contains(answer);
+    for (String collection :
+        List.of("office_questions", "security_events", "change_log", "usage_limits")) {
+      for (Document document : mongo.getCollection(collection).find()) {
+        outside.add(document.toJson());
+      }
+    }
+    outside.add(output.getAll());
+
+    assertThat(String.join("\n", outside)).doesNotContain(subject, text, answer);
+  }
+
+  /**
    * Body and headers of an answer.
    *
    * @param result the answer

@@ -1,11 +1,14 @@
-package de.vera.next.catalog.internal;
+package de.vera.next.shared;
 
 import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.regex.Pattern;
 
-/** The random IDs of templates and proposals: 128 bits as 22 characters Base64url. */
-final class RandomIds {
+/**
+ * Random IDs of stored documents: 128 bits as 22 characters Base64url, so they can neither be
+ * guessed nor collide.
+ */
+public final class RandomIds {
 
   /** Bytes of an ID. */
   private static final int BYTES = 16;
@@ -23,7 +26,7 @@ final class RandomIds {
    *
    * @return 22 characters Base64url
    */
-  static String create() {
+  public static String create() {
     byte[] bytes = new byte[BYTES];
     RANDOM.nextBytes(bytes);
     return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
@@ -35,7 +38,7 @@ final class RandomIds {
    * @param text the text
    * @return {@code true} if it has
    */
-  static boolean wellFormed(String text) {
+  public static boolean wellFormed(String text) {
     return FORM.matcher(text).matches();
   }
 }

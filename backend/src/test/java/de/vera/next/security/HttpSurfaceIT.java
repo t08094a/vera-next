@@ -222,6 +222,23 @@ class HttpSurfaceIT extends MandateIntegrationTest {
     }
   }
 
+  /** The pages of the questions to the office (050 contracts/ui.md) open the application. */
+  @Test
+  @DisplayName("050: Seiten der Fragen an die Geschäftsstelle öffnen die Oberfläche")
+  void servesQuestionPages() throws Exception {
+    for (String path :
+        List.of(
+            "/fragen",
+            "/fragen/neu",
+            "/fragen/AAAAAAAAAAAAAAAAAAAAAA",
+            "/geschaeftsstelle/fragen",
+            "/geschaeftsstelle/fragen/AAAAAAAAAAAAAAAAAAAAAA")) {
+      MvcResult result = mvc.perform(MockMvcRequestBuilders.get(path)).andReturn();
+      assertThat(result.getResponse().getStatus()).as(path).isEqualTo(200);
+      assertThat(result.getResponse().getForwardedUrl()).as(path).isEqualTo("/index.html");
+    }
+  }
+
   /** TRACE is rejected and echoes nothing, not even the session cookie. */
   @Test
   @DisplayName("TRACE wird abgewiesen")

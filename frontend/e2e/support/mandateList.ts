@@ -83,6 +83,7 @@ export async function showMandateList(page: Page, options: ListOptions = {}): Pr
   await page.route('**/api/mandates/transfers/count', (route) =>
     route.fulfill({ json: { incoming: 0 } }),
   );
+  await page.route('**/api/questions/count', (route) => route.fulfill({ json: { unread: 0 } }));
   await page.route('**/api/auth/session', (route) =>
     route.fulfill({
       json: {

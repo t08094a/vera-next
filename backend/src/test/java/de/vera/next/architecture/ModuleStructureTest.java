@@ -56,7 +56,8 @@ class ModuleStructureTest {
           Map.entry("banking", Set.of("shared", "audit")),
           Map.entry("web", Set.of("shared", "audit")),
           Map.entry(
-              "maintenance", Set.of("shared", "identity", "mandate", "audit", "trustedperson")),
+              "maintenance",
+              Set.of("shared", "identity", "mandate", "audit", "trustedperson", "question")),
           Map.entry("retention", Set.of("shared", "audit", "identity", "mandate")),
           Map.entry("export", Set.of("shared", "audit", "identity", "mandate")),
           Map.entry("organisation", Set.of("shared", "audit", "identity", "banking")),
@@ -66,6 +67,9 @@ class ModuleStructureTest {
           Map.entry("reference", Set.of("shared", "audit")),
           Map.entry("catalog", Set.of("shared", "audit", "mandate", "identity", "trustedperson")),
           Map.entry("monitoring", Set.of("shared")),
+          Map.entry(
+              "question",
+              Set.of("shared", "protection", "audit", "identity", "trustedperson", "mandate")),
           Map.entry("office", Set.of("shared", "audit", "identity", "mandate", "trustedperson")),
           Map.entry(
               "trustedperson", Set.of("shared", "audit", "protection", "identity", "banking")));
@@ -420,7 +424,8 @@ class ModuleStructureTest {
    * trustedperson} also reads the change log with values, for the history of the own details (023
    * FR-009, FR-011); the certificate no longer needs the user names. Since 048 the module {@code
    * catalog} reads the user names of those who decided on a proposal. The account directory also
-   * tells the transfer of mandates who can take them over (049 research R7).
+   * tells the transfer of mandates who can take them over (049 research R7), and the questions to
+   * the office the user names of those who answered (050 FR-007).
    */
   @Test
   @DisplayName("005: Exportschnittstellen nur für den vorgesehenen Nutzer, zip4j nur im Export")
@@ -444,6 +449,7 @@ class ModuleStructureTest {
             "de.vera.next.identity..",
             "de.vera.next.office..",
             "de.vera.next.catalog..",
+            "de.vera.next.question..",
             "de.vera.next.mandate.internal.transfer..")
         .should()
         .dependOnClassesThat()
@@ -476,7 +482,8 @@ class ModuleStructureTest {
   /**
    * Only the office reads mandates of other people through {@code ReportedMandates}, {@code
    * OfficeQueries} and {@code CertificateChecks}, after it checked its role (046 research R3, R10;
-   * 047 research R8).
+   * 047 research R8). The questions to the office check with {@code ReportedMandates} whether a
+   * trusted person may refer to one of her own mandates (050 research R3).
    */
   @Test
   @DisplayName("046, 047: Schnittstellen für die Geschäftsstelle nur für den vorgesehenen Nutzer")
@@ -488,11 +495,16 @@ class ModuleStructureTest {
 
     ArchRuleDefinition.noClasses()
         .that()
-        .resideOutsideOfPackages("de.vera.next.office..", "de.vera.next.mandate..")
+        .resideOutsideOfPackages(
+            "de.vera.next.office..", "de.vera.next.question..", "de.vera.next.mandate..")
         .should()
         .dependOnClassesThat()
         .haveFullyQualifiedName("de.vera.next.mandate.ReportedMandates")
-        .orShould()
+        .check(classes);
+    ArchRuleDefinition.noClasses()
+        .that()
+        .resideOutsideOfPackages("de.vera.next.office..", "de.vera.next.mandate..")
+        .should()
         .dependOnClassesThat()
         .haveFullyQualifiedName("de.vera.next.mandate.OfficeQueries")
         .orShould()

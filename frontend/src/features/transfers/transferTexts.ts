@@ -142,7 +142,7 @@ export function offerProblem(error: unknown): string {
  * @param fallback the message without a known reason
  * @returns the German message
  */
-export function loadProblem(error: unknown, fallback: string): string {
+function loadProblem(error: unknown, fallback: string): string {
   if (!(error instanceof ApiProblem)) {
     return fallback;
   }
@@ -152,4 +152,30 @@ export function loadProblem(error: unknown, fallback: string): string {
   return error.code === 'PERSON_NOT_LOCKED'
     ? NOT_LOCKED
     : (RESTORE_PROBLEMS[error.code] ?? fallback);
+}
+
+/**
+ * Describes why transfers could not be loaded.
+ *
+ * @param error the error
+ * @returns the German message
+ */
+export function transfersProblem(error: unknown): string {
+  return loadProblem(
+    error,
+    'Die Übergaben konnten nicht geladen werden. Bitte versuchen Sie es erneut.',
+  );
+}
+
+/**
+ * Describes why the mandates to choose from could not be loaded.
+ *
+ * @param error the error
+ * @returns the German message
+ */
+export function candidatesProblem(error: unknown): string {
+  return loadProblem(
+    error,
+    'Die Mandate konnten nicht geladen werden. Bitte versuchen Sie es erneut.',
+  );
 }

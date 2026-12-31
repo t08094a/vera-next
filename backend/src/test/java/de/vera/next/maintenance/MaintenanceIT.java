@@ -107,6 +107,7 @@ class MaintenanceIT extends MandateIntegrationSupport {
         get(a, "/api/mandates/" + closed + "/versions/1/document")
             .getResponse()
             .getContentAsByteArray();
+    postJson(a, "/api/questions", "{\"subject\":\"Rabatt\",\"text\":\"Was gilt?\"}");
     Map<String, String> contentBefore = new HashMap<>();
     Map<String, WrappedDataKey> keysBefore = new HashMap<>();
     Map<String, byte[]> valuesBefore = new HashMap<>();
@@ -124,7 +125,9 @@ class MaintenanceIT extends MandateIntegrationSupport {
     String summary =
         operations.run(new MaintenanceCommand(MaintenanceCommand.Kind.REENCRYPT, null));
 
-    assertThat(summary).startsWith("Neu verschlüsselt: 3 Mandate, 4 Protokolleinträge");
+    assertThat(summary)
+        .startsWith("Neu verschlüsselt: 3 Mandate, 4 Protokolleinträge")
+        .contains("1 Fragen an die Geschäftsstelle; übersprungen (bitte wiederholen): 0");
     a = logInAgain(a);
     assertThat(body(get(a, "/api/mandates/" + closed + "/versions"))).isEqualTo(versionsBefore);
     assertThat(

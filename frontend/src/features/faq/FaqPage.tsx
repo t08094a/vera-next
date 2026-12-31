@@ -1,9 +1,10 @@
 /**
  * Page `/haeufige-fragen`: the frequently asked questions for trusted persons, grouped by topic and
  * folded (038 US1, FR-001 to FR-004; contracts/ui.md). The texts come from administrators and are
- * shown as plain text only (plan T-F1).
+ * shown as plain text only (plan T-F1). Below them the way to a question to the office (050 FR-001).
  */
 import { useEffect, useId, useState } from 'react';
+import { Link } from 'react-router';
 import { SessionEndedError } from '../../shared/api/client';
 import { getFaq, type FaqEntry } from './faqApi';
 
@@ -68,8 +69,11 @@ export function FaqPage(): React.JSX.Element {
         [...byTopic(entries)].map(([topic, questions]) => (
           <Topic key={topic} topic={topic} questions={questions} />
         ))}
-      {entries !== undefined && (
-        <p>Ihre Frage ist nicht dabei? Bitte wenden Sie sich an die Geschäftsstelle.</p>
+      {(entries !== undefined || failed) && (
+        <p>
+          Ihre Frage ist nicht dabei?{' '}
+          <Link to="/fragen/neu">Stellen Sie eine Frage an die Geschäftsstelle</Link>.
+        </p>
       )}
     </section>
   );

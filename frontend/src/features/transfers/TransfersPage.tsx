@@ -4,17 +4,23 @@
  */
 import { useId, useState } from 'react';
 import { Link, useLocation } from 'react-router';
+import { LoadState } from '../../shared/ui/LoadState';
+import { useLoaded } from '../../shared/ui/useLoaded';
 import { SessionEndedError } from '../../shared/api/client';
 import { formatDateTime } from '../../shared/format/date';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
 import { refused, ResultMessage, succeeded, type Result } from '../../shared/ui/ResultMessage';
 import { Entry } from '../mandates/DetailEntry';
-import { LoadState } from './LoadState';
 import { MandateNumbers } from './MandateNumbers';
 import { TransferTable } from './TransferTable';
 import { decideTransfer, listTransfers, type Decision, type MandateTransfer } from './transferApi';
-import { acceptedText, decisionProblem, mandateCount, TRANSFER_REASONS } from './transferTexts';
-import { useLoaded } from './useLoaded';
+import {
+  acceptedText,
+  decisionProblem,
+  mandateCount,
+  TRANSFER_REASONS,
+  transfersProblem,
+} from './transferTexts';
 
 /** A decision that waits for the confirmation. */
 interface Question {
@@ -74,10 +80,7 @@ const DECISIONS: Readonly<Record<Decision, DecisionTexts>> = {
 export function TransfersPage(): React.JSX.Element {
   const location = useLocation();
   const notice = (location.state as { notice?: string } | null)?.notice;
-  const loaded = useLoaded(
-    listTransfers,
-    'Die Übergaben konnten nicht geladen werden. Bitte versuchen Sie es erneut.',
-  );
+  const loaded = useLoaded(listTransfers, transfersProblem);
   const [result, setResult] = useState<Result | undefined>(
     notice === undefined ? undefined : succeeded(notice),
   );

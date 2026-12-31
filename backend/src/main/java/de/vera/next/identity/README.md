@@ -177,3 +177,11 @@ nicht die Wartezeit nach Fehlversuchen. Geliefert werden nur Kennungen.
 **Zugriffsregeln zusätzlich**: `/api/absence-transfers/**` mit beiden Faktoren und der Rolle `OFFICE_MANAGER` oder `ADMINISTRATOR`.
 
 **Tests zusätzlich**: `AccountDirectoryIT`, `AuthorizationMatrixIT`.
+
+## Ergänzung Feature 050
+
+**Zugriffsregeln zusätzlich**: `/api/questions/**` mit beiden Faktoren und der Rolle `TRUSTED_PERSON`; `POST /api/office/questions/**` mit beiden Faktoren und
+einer der beiden Rollen der Geschäftsstelle, weil auch die Schreibkraft antwortet. Die Seiten unter `/fragen` und `/geschaeftsstelle/fragen` sind
+erreichbar wie alle übrigen.
+
+**Tests zusätzlich**: `AuthorizationMatrixIT`, `HttpSurfaceIT`.

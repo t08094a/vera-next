@@ -2,6 +2,7 @@ package de.vera.next.trustedperson.internal;
 
 import de.vera.next.banking.IbanRules;
 import de.vera.next.banking.IbanViolation;
+import de.vera.next.shared.TextCharacters;
 import de.vera.next.shared.ValidationFailedException;
 import de.vera.next.shared.ValidationFailedException.FieldError;
 import de.vera.next.trustedperson.internal.DetailsInput.AddressInput;
@@ -207,7 +208,7 @@ final class TrustedPersonDetailsValidation {
       }
       return null;
     }
-    if (!text.codePoints().allMatch(TrustedPersonDetailsValidation::allowed)) {
+    if (!text.codePoints().allMatch(TextCharacters::printable)) {
       errors.add(new FieldError(field, "INVALID_CHARACTERS"));
       return null;
     }
@@ -216,43 +217,6 @@ final class TrustedPersonDetailsValidation {
       return null;
     }
     return text;
-  }
-
-  /**
-   * Tells whether a character is allowed: letters, marks, digits, punctuation, symbols and spaces;
-   * never control or format characters and never line breaks.
-   *
-   * @param codePoint the character
-   * @return whether it is allowed
-   */
-  static boolean allowed(int codePoint) {
-    return switch (Character.getType(codePoint)) {
-      case Character.UPPERCASE_LETTER,
-          Character.LOWERCASE_LETTER,
-          Character.TITLECASE_LETTER,
-          Character.MODIFIER_LETTER,
-          Character.OTHER_LETTER,
-          Character.NON_SPACING_MARK,
-          Character.ENCLOSING_MARK,
-          Character.COMBINING_SPACING_MARK,
-          Character.DECIMAL_DIGIT_NUMBER,
-          Character.LETTER_NUMBER,
-          Character.OTHER_NUMBER,
-          Character.CONNECTOR_PUNCTUATION,
-          Character.DASH_PUNCTUATION,
-          Character.START_PUNCTUATION,
-          Character.END_PUNCTUATION,
-          Character.INITIAL_QUOTE_PUNCTUATION,
-          Character.FINAL_QUOTE_PUNCTUATION,
-          Character.OTHER_PUNCTUATION,
-          Character.MATH_SYMBOL,
-          Character.CURRENCY_SYMBOL,
-          Character.MODIFIER_SYMBOL,
-          Character.OTHER_SYMBOL,
-          Character.SPACE_SEPARATOR ->
-          true;
-      default -> false;
-    };
   }
 
   /**

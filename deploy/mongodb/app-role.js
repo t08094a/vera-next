@@ -116,6 +116,9 @@ const collections = {
   // Feature 049 (data-model.md): transfers of mandates are offered and decided, never removed by
   // the application; a TTL index ends decided ones.
   mandate_transfers: noRemove,
+  // Feature 050 (data-model.md): questions to the office are removed with their mandate when it is
+  // deleted after an objection or as an erroneous creation; a TTL index ends the others.
+  office_questions: full,
 };
 
 const privileges = Object.entries(collections).map(([collection, actions]) => ({

@@ -9,6 +9,7 @@ import de.vera.next.identity.AccountRole;
 import de.vera.next.identity.SessionTermination;
 import de.vera.next.identity.SetupCodes;
 import de.vera.next.mandate.MandateKeyMaintenance;
+import de.vera.next.question.QuestionKeyMaintenance;
 import de.vera.next.trustedperson.TrustedPersonKeyMaintenance;
 import java.time.Clock;
 import java.util.List;
@@ -30,6 +31,7 @@ public class MaintenanceOperations {
   private final SessionTermination sessions;
   private final MandateKeyMaintenance keys;
   private final TrustedPersonKeyMaintenance detailKeys;
+  private final QuestionKeyMaintenance questionKeys;
   private final SetupCodes setupCodes;
   private final AccountProvisioning provisioning;
   private final AccountAdministration administration;
@@ -42,6 +44,7 @@ public class MaintenanceOperations {
    * @param sessions ending of sessions
    * @param keys re-encryption of mandates
    * @param detailKeys re-encryption of the details of trusted persons (023)
+   * @param questionKeys re-encryption of the questions to the office (050)
    * @param setupCodes setup codes for the first administrator (002)
    * @param provisioning roles as emergency path (002)
    * @param administration locks and resets of accounts (003)
@@ -53,6 +56,7 @@ public class MaintenanceOperations {
       SessionTermination sessions,
       MandateKeyMaintenance keys,
       TrustedPersonKeyMaintenance detailKeys,
+      QuestionKeyMaintenance questionKeys,
       SetupCodes setupCodes,
       AccountProvisioning provisioning,
       AccountAdministration administration,
@@ -61,6 +65,7 @@ public class MaintenanceOperations {
     this.sessions = sessions;
     this.keys = keys;
     this.detailKeys = detailKeys;
+    this.questionKeys = questionKeys;
     this.setupCodes = setupCodes;
     this.provisioning = provisioning;
     this.administration = administration;
@@ -91,30 +96,7 @@ public class MaintenanceOperations {
         LOG.info("maintenance_sessions_ended scope=all count={}", ended);
         yield "Beendete Sitzungen: " + ended;
       }
-      case REENCRYPT -> {
-        MandateKeyMaintenance.Report report = keys.reencryptAll();
-        TrustedPersonKeyMaintenance.Report details = detailKeys.reencryptAll();
-        record(SecurityEventType.KEY_MAINTENANCE_PERFORMED);
-        LOG.info(
-            "maintenance_reencrypted mandates={} changeLogEntries={} drafts={} skipped={} details={}"
-                + " detailsSkipped={}",
-            report.mandates(),
-            report.changeLogEntries(),
-            report.drafts(),
-            report.skipped(),
-            details.reencrypted(),
-            details.skipped());
-        yield "Neu verschlüsselt: "
-            + report.mandates()
-            + " Mandate, "
-            + report.changeLogEntries()
-            + " Protokolleinträge, "
-            + report.drafts()
-            + " Entwürfe, "
-            + details.reencrypted()
-            + " Angaben von Vertrauenspersonen; übersprungen (bitte wiederholen): "
-            + (report.skipped() + details.skipped());
-      }
+      case REENCRYPT -> reencrypt();
       case SETUP_CODE -> {
         // The value is only in the answer printed on the console of the tool, never logged.
         String code = setupCodes.create();
@@ -135,6 +117,41 @@ public class MaintenanceOperations {
       case RESET_CODE -> resetCode(command);
       case UNLOCK -> unlock(command);
     };
+  }
+
+  /**
+   * Encrypts everything with new data keys after a compromised key (FR-055).
+   *
+   * @return the summary
+   */
+  private String reencrypt() {
+    MandateKeyMaintenance.Report report = keys.reencryptAll();
+    TrustedPersonKeyMaintenance.Report details = detailKeys.reencryptAll();
+    QuestionKeyMaintenance.Report questions = questionKeys.reencryptAll();
+    record(SecurityEventType.KEY_MAINTENANCE_PERFORMED);
+    LOG.info(
+        "maintenance_reencrypted mandates={} changeLogEntries={} drafts={} skipped={} details={}"
+            + " detailsSkipped={} questions={} questionsSkipped={}",
+        report.mandates(),
+        report.changeLogEntries(),
+        report.drafts(),
+        report.skipped(),
+        details.reencrypted(),
+        details.skipped(),
+        questions.reencrypted(),
+        questions.skipped());
+    return "Neu verschlüsselt: "
+        + report.mandates()
+        + " Mandate, "
+        + report.changeLogEntries()
+        + " Protokolleinträge, "
+        + report.drafts()
+        + " Entwürfe, "
+        + details.reencrypted()
+        + " Angaben von Vertrauenspersonen, "
+        + questions.reencrypted()
+        + " Fragen an die Geschäftsstelle; übersprungen (bitte wiederholen): "
+        + (report.skipped() + details.skipped() + questions.skipped());
   }
 
   /**

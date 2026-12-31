@@ -4,10 +4,11 @@
  * navigation, never with the address (FR-022).
  */
 import { Link, useLocation, useNavigate } from 'react-router';
-import { LoadState } from './LoadState';
+import { LoadState } from '../../shared/ui/LoadState';
+import { useLoaded } from '../../shared/ui/useLoaded';
 import { TransferForm } from './TransferForm';
 import { listCandidates, offerTransfer, type TransferCandidates } from './transferApi';
-import { useLoaded } from './useLoaded';
+import { candidatesProblem } from './transferTexts';
 
 /**
  * Says why there is nothing to hand over.
@@ -33,10 +34,7 @@ export function TransferFormPage(): React.JSX.Element {
   const navigate = useNavigate();
   const location = useLocation();
   const preselected = (location.state as { mandateId?: string } | null)?.mandateId;
-  const loaded = useLoaded(
-    listCandidates,
-    'Die Mandate konnten nicht geladen werden. Bitte versuchen Sie es erneut.',
-  );
+  const loaded = useLoaded(listCandidates, candidatesProblem);
   const { value } = loaded;
   const nothing = value === undefined ? undefined : nothingToOffer(value);
   return (

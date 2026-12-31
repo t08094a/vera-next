@@ -1,5 +1,6 @@
 package de.vera.next.trustedperson.internal;
 
+import de.vera.next.shared.TextCharacters;
 import de.vera.next.shared.ValidationFailedException;
 import de.vera.next.shared.ValidationFailedException.FieldError;
 import de.vera.next.trustedperson.OutputDocument;
@@ -188,7 +189,7 @@ final class OutputProfilesValidation {
     String name = value == null ? "" : value.strip();
     if (name.isEmpty()) {
       error(field, "REQUIRED");
-    } else if (!name.codePoints().allMatch(TrustedPersonDetailsValidation::allowed)) {
+    } else if (!name.codePoints().allMatch(TextCharacters::printable)) {
       error(field, "INVALID_CHARACTERS");
     } else if (name.codePointCount(0, name.length()) > MAX_NAME) {
       error(field, "LENGTH");

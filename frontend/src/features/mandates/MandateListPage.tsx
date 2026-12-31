@@ -1,6 +1,6 @@
 /**
  * Page `/mandate`: hint on the previous login (FR-053), the way to a new mandate, the notice of
- * due reviews (040), offered transfers (049), the search for positions and the list of the own mandates (US3, FR-023,
+ * due reviews (040), offered transfers (049), answers of the office (050), the search for positions and the list of the own mandates (US3, FR-023,
  * contracts/ui.md; 028 contracts/ui.md).
  *
  * Mandate data lives only in the state of this page, never in browser storage (FR-032).
@@ -10,6 +10,7 @@ import { Link, useLocation } from 'react-router';
 import { useSession } from '../../app/SessionContext';
 import { formatDateTime } from '../../shared/format/date';
 import { TransferNotice } from '../transfers/TransferNotice';
+import { QuestionNotice } from '../questions/QuestionNotice';
 import { PositionSearchForm } from '../search/PositionSearchForm';
 import { DraftNotice } from '../drafts/DraftNotice';
 import { getLegacyImportStatus } from './legacyImportApi';
@@ -74,6 +75,8 @@ export function MandateListPage(): React.JSX.Element {
         </Link>
         {' · '}
         <Link to="/mandate/uebergaben">Übergaben</Link>
+        {' · '}
+        <Link to="/fragen">Fragen an die Geschäftsstelle</Link>
         {importEnabled && (
           <>
             {' · '}
@@ -83,6 +86,7 @@ export function MandateListPage(): React.JSX.Element {
       </p>
       <TransferNotice />
       <OfficeQueryNotice />
+      <QuestionNotice />
       <ProposalNotice />
       <SumReviewNotice />
       <PositionSearchForm area={ALL_MANDATES} />

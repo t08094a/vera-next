@@ -3,6 +3,25 @@
 Hinweise für Betrieb und Verantwortliche zu Änderungen, die beim Einspielen einer neuen Version
 Handlungen verlangen oder sichtbare Folgen haben. Je Feature ein Abschnitt, neueste zuerst.
 
+## Feature 050 – Fragen an die Geschäftsstelle
+
+**Grundlage**: specs/050-fragen-geschaeftsstelle, ADR 0045, Issue #68
+
+- **Erst die Datenbankrolle ausrollen, dann VERA.** Neue Sammlung `office_questions`: `veraApp` braucht find, insert, update und remove, dazu
+  createCollection, createIndex und listIndexes (`deploy/mongodb/app-role.js`, docs/operations/atlas-rolle-veraapp.md). Ohne die Rechte startet
+  VERA nicht. `veraRetention` bleibt unverändert, `veraMaintenance` erbt die Rechte.
+- Eine Vertrauensperson stellt eine Frage über „Häufige Fragen“ oder „Fragen an die Geschäftsstelle“ in der Mandatsliste, auf Wunsch mit Bezug zu einem
+  eigenen Mandat mit abgeschlossener Version. VERA bestätigt den Eingang.
+- **Geschäftsführer und Schreibkraft** sehen im Menü „Fragen“ mit der Zahl der wartenden, lesen alle Fragen, antworten und schließen ab. Vom Mandat sehen sie
+  dort nur die Nummer. An jeder Antwort steht für die Geschäftsstelle, wer sie geschrieben hat; die Vertrauensperson liest nur „Geschäftsstelle“.
+- Auf eine Antwort weist VERA die Vertrauensperson über ihrer Mandatsliste hin. Beide Seiten schreiben weiter, bis eine die Frage abschließt. VERA versendet
+  keine E-Mail.
+- Gelöscht wird zwei Jahre nach dem letzten Beitrag oder Abschluss. Wartende Fragen bleiben, bis sie jemand beantwortet oder abschließt.
+- `reencrypt` verschlüsselt auch die Fragen neu und nennt ihre Zahl.
+- Der Verantwortliche ergänzt das Verzeichnis der Verarbeitungstätigkeiten (docs/data-retention.md, Feature 050). Zum Risiko R-40 siehe
+  docs/risk-acceptance.md.
+- OpenAPI 1.52.0. Keine neuen Umgebungsvariablen und Abhängigkeiten.
+
 ## Feature 049 – Mandate an eine andere Vertrauensperson übergeben
 
 **Grundlage**: specs/049-mandate-uebergeben, ADR 0044, Issue #75

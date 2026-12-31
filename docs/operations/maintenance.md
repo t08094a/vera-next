@@ -30,7 +30,7 @@ java -cp vera-next.jar \
 |--------|---------|----------|
 | `sessions --user BENUTZERKENNUNG` | beendet alle Sitzungen des Kontos, vergisst ihre bekannten Geräte | `SESSIONS_TERMINATED` |
 | `sessions --all` | beendet alle Sitzungen aller Konten, vergisst alle bekannten Geräte | `SESSIONS_TERMINATED` |
-| `reencrypt` | neuer Datenschlüssel je Mandat, je Vertrauensperson (seit 023) und je Entwurf (seit 025); Inhalt, Angaben, Entwürfe und Werte des Änderungsprotokolls neu verschlüsselt und auf Gleichheit geprüft | `KEY_MAINTENANCE_PERFORMED` |
+| `reencrypt` | neuer Datenschlüssel je Mandat, je Vertrauensperson (seit 023), je Entwurf (seit 025) und je Frage an die Geschäftsstelle (seit 050); Inhalt, Angaben, Entwürfe, Fragen und Werte des Änderungsprotokolls neu verschlüsselt und auf Gleichheit geprüft | `KEY_MAINTENANCE_PERFORMED` |
 | `setup-code` | Einrichtungscode für den ersten Administrator (002 FR-026): nur solange kein Administrator existiert, 24 Stunden gültig, macht frühere ungültig; der Wert steht nur in der Ausgabe des Werkzeugs, nie im Log | `SETUP_CODE_CREATED` |
 | `admin grant --user BENUTZERKENNUNG` | Notweg: einem freigeschalteten Konto die Rolle Administrator geben (002 FR-023) | `ROLE_GRANTED` |
 | `admin revoke --user BENUTZERKENNUNG` | Notweg: die Rolle Administrator entziehen; ein Administrator bleibt. Hat das Konto keine andere Rolle, erhält es die Rolle Vertrauensperson | `ROLE_REVOKED` (und ggf. `ROLE_GRANTED`) |
@@ -49,7 +49,7 @@ Exit-Code 0 nach Erfolg, 1 bei einem Fehler, 2 bei falschem Aufruf.
    `promote-key`); den kompromittierten Schlüssel vorerst behalten, damit alte Daten lesbar
    bleiben. Neuen Schlüsselsatz im Secret-Dienst hinterlegen.
 4. `sessions --all` ausführen.
-5. `reencrypt` ausführen. Meldet die Ausgabe übersprungene Mandate oder Entwürfe (gleichzeitig geändert),
+5. `reencrypt` ausführen. Meldet die Ausgabe übersprungene Mandate, Entwürfe oder Fragen (gleichzeitig geändert),
    `reencrypt` wiederholen, bis keines mehr übersprungen wird.
 6. Den kompromittierten Schlüssel aus dem Schlüsselsatz entfernen (`disable-key`, später
    `destroy-key`), Schlüsselsatz neu hinterlegen, Anwendung starten.

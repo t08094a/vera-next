@@ -2,13 +2,11 @@ package de.vera.next.catalog.internal;
 
 import de.vera.next.shared.AuthenticatedUser;
 import de.vera.next.shared.Authorities;
+import de.vera.next.shared.LoggedIn;
 import de.vera.next.shared.UserId;
-import java.util.Collections;
 import java.util.Set;
-import java.util.stream.Collectors;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 /**
@@ -65,21 +63,7 @@ record Author(UserId id, String name) {
    * @throws AccessDeniedException without account, role or one of the factors
    */
   private static Author withFactors(Set<String> roles) {
-    Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-    if (authentication == null
-        || !authentication.isAuthenticated()
-        || !(authentication.getPrincipal() instanceof AuthenticatedUser user)) {
-      throw new AccessDeniedException("Not logged in");
-    }
-    Set<String> granted =
-        authentication.getAuthorities().stream()
-            .map(GrantedAuthority::getAuthority)
-            .collect(Collectors.toSet());
-    if (!granted.contains(Authorities.PASSWORD_FACTOR)
-        || !granted.contains(Authorities.PASSKEY_FACTOR)
-        || Collections.disjoint(granted, roles)) {
-      throw new AccessDeniedException("Role or factor missing");
-    }
-    return new Author(user.id(), authentication.getName());
+    LoggedIn account = LoggedIn.withOneOf(roles);
+    return new Author(account.id(), account.name());
   }
 }

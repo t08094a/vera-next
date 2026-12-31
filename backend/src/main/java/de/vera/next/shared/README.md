@@ -34,3 +34,17 @@ Minuten), `OFFICE_CHANGE` (500 Änderungen je Tag) und `QUERY_ANSWER` (100 Antwo
 ## Ergänzung Feature 049
 
 `UsageKind.TRANSFER_CHANGE` (50 Änderungen an Übergaben je Konto und Tag) und `TRANSFER_READ` (300 Abrufe je 10 Minuten) (`UsageLimiterIT`).
+
+## Ergänzung Feature 050
+
+**Veröffentlicht zusätzlich**, statt weiterer Kopien in den Modulen:
+
+- `RandomIds`: zufällige Kennungen mit 128 Bit.
+- `TextCharacters`: Positivliste der Zeichen für eingegebene Texte, ohne Steuerzeichen und Zeilenumbrüche.
+- `LoggedIn`: angemeldetes Konto mit beiden Faktoren und einer der genannten Rollen, sonst `AccessDeniedException`.
+- `RequestOrigin`: Konto und Adresse, von denen die laufende Anfrage kommt.
+
+`UsageKind.QUESTION_ASK` (20 Fragen je Vertrauensperson und Tag), `QUESTION_REPLY` (100 Beiträge oder Abschlüsse je Tag) und `QUESTION_READ` (300 Abrufe je
+10 Minuten) (`UsageLimiterIT`).
+
+**Tests zusätzlich**: `RandomIdsTest`, `TextCharactersTest`, `LoggedInTest`.

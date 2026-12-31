@@ -7,6 +7,7 @@ import de.vera.next.audit.SecurityEventLog;
 import de.vera.next.audit.SecurityEventNotRecordedException;
 import de.vera.next.audit.SecurityEventType;
 import de.vera.next.shared.CorrelationIds;
+import de.vera.next.shared.RequestOrigin;
 import de.vera.next.shared.UsageKind;
 import de.vera.next.shared.UsageLimitExceededException;
 import de.vera.next.shared.UsageLimiter;
@@ -186,6 +187,15 @@ class MongoUsageLimiter implements UsageLimiter {
   /** Reads of transfers per 10 minutes (049 FR-021); fixed, a technical protection limit. */
   private static final int TRANSFER_READS_PER_WINDOW = 300;
 
+  /** Questions to the office per person and calendar day (050 data-model.md). */
+  private static final int QUESTIONS_PER_DAY = 20;
+
+  /** Entries to own questions and closings per person and calendar day (050 data-model.md). */
+  private static final int QUESTION_REPLIES_PER_DAY = 100;
+
+  /** Reads of the own questions per person and window (050 data-model.md). */
+  private static final int QUESTION_READS_PER_WINDOW = 300;
+
   private static final Logger LOG = LoggerFactory.getLogger(MongoUsageLimiter.class);
 
   private final MongoTemplate mongo;
@@ -308,6 +318,9 @@ class MongoUsageLimiter implements UsageLimiter {
       case OTHER_POSITIONS_READ -> EVALUATIONS_PER_WINDOW;
       case TRANSFER_CHANGE -> TRANSFER_CHANGES_PER_DAY;
       case TRANSFER_READ -> TRANSFER_READS_PER_WINDOW;
+      case QUESTION_ASK -> QUESTIONS_PER_DAY;
+      case QUESTION_REPLY -> QUESTION_REPLIES_PER_DAY;
+      case QUESTION_READ -> QUESTION_READS_PER_WINDOW;
     };
   }
 
@@ -354,6 +367,7 @@ class MongoUsageLimiter implements UsageLimiter {
         || kind == UsageKind.MANDATE_LIST
         || kind == UsageKind.OFFICE_READ
         || kind == UsageKind.TRANSFER_READ
+        || kind == UsageKind.QUESTION_READ
         || kind == UsageKind.CERTIFICATE_CHECK
         || kind == UsageKind.CERTIFICATE_CHECK_FAILED
         || kind == UsageKind.OTHER_POSITIONS_READ) {

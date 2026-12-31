@@ -1,6 +1,7 @@
 package de.vera.next.catalog.internal;
 
 import de.vera.next.mandate.PositionProposed;
+import de.vera.next.shared.RandomIds;
 import de.vera.next.shared.StateConflictException;
 import de.vera.next.shared.UsageKind;
 import de.vera.next.shared.UsageLimiter;

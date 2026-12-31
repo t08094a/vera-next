@@ -286,6 +286,26 @@ class UsageLimiterIT {
         .isInstanceOf(UsageLimitExceededException.class);
   }
 
+  /** 20 questions and 100 replies per day and 300 reads per 10 minutes (050 FR-021). */
+  @Test
+  @DisplayName("050: 20 Fragen und 100 Beiträge je Tag, 300 Abrufe je 10 Minuten")
+  void limitsQuestions() {
+    consumeCommitted(UsageKind.QUESTION_ASK, 20);
+    consumeCommitted(UsageKind.QUESTION_REPLY, 100);
+    consumeCommitted(UsageKind.QUESTION_READ, 300);
+
+    for (UsageKind kind :
+        java.util.List.of(
+            UsageKind.QUESTION_ASK, UsageKind.QUESTION_REPLY, UsageKind.QUESTION_READ)) {
+      assertThatThrownBy(() -> consumeCommitted(kind, 1))
+          .isInstanceOf(UsageLimitExceededException.class);
+    }
+    clock.advance(Duration.ofMinutes(10));
+    consumeCommitted(UsageKind.QUESTION_READ, 1);
+    assertThatThrownBy(() -> consumeCommitted(UsageKind.QUESTION_ASK, 1))
+        .isInstanceOf(UsageLimitExceededException.class);
+  }
+
   /** Twenty changes per calendar day. */
   @Test
   @DisplayName("20 Änderungen je Tag")

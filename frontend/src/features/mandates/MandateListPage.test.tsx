@@ -140,6 +140,23 @@ describe('MandateListPage', () => {
     ).toBeVisible();
   });
 
+  it('führt zu den Fragen an die Geschäftsstelle und weist auf eine Antwort hin (050)', async () => {
+    stubServer({
+      'GET /api/auth/session': SESSION,
+      [LIST]: listPage([]),
+      'GET /api/questions/count': { status: 200, body: { unread: 1 } },
+    });
+    await renderPage(PAGE, 'Meine Mandate');
+
+    expect(screen.getByRole('link', { name: 'Fragen an die Geschäftsstelle' })).toHaveAttribute(
+      'href',
+      '/fragen',
+    );
+    expect(
+      await screen.findByText('Die Geschäftsstelle hat Ihre Frage beantwortet oder abgeschlossen.'),
+    ).toBeVisible();
+  });
+
   it('zeigt bei leerer Liste einen Hinweis und „Neues Mandat“', async () => {
     stubServer({ 'GET /api/auth/session': SESSION, [LIST]: listPage([]) });
 

@@ -8,6 +8,7 @@ docs/operations/maintenance.md).
 
 **Nutzt**: `identity.SessionTermination`, `mandate.MandateKeyMaintenance`,
 `trustedperson.TrustedPersonKeyMaintenance` (seit 023: Angaben der Vertrauenspersonen),
+`question.QuestionKeyMaintenance` (seit 050: Fragen an die Geschäftsstelle),
 `audit.SecurityEventLog`. Keine eigenen Daten.
 
 **Regeln**: Der Befehlsläufer existiert nur mit gesetztem Befehl, also nie in der Webanwendung.

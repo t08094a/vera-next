@@ -4,18 +4,16 @@ import de.vera.next.audit.SecurityEvent;
 import de.vera.next.audit.SecurityEventLog;
 import de.vera.next.audit.SecurityEventType;
 import de.vera.next.shared.CorrelationIds;
+import de.vera.next.shared.RequestOrigin;
 import de.vera.next.shared.TransactionRetries;
 import de.vera.next.shared.UsageKind;
 import de.vera.next.shared.UsageLimiter;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
-import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
 
 /**
  * Runs a change of the catalog: counts it against the daily limit, stores it with its history entry
@@ -120,23 +118,11 @@ class CatalogTransactions {
         now,
         type,
         author.id(),
-        sourceAddress(),
+        RequestOrigin.sourceAddress(),
         CorrelationIds.current(),
         subjects,
         null,
         details,
         null);
-  }
-
-  /**
-   * The client address of the current request.
-   *
-   * @return the address, or {@code null} outside a request
-   */
-  private static @Nullable String sourceAddress() {
-    if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes servlet) {
-      return servlet.getRequest().getRemoteAddr();
-    }
-    return null;
   }
 }

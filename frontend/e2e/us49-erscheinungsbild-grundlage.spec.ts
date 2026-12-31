@@ -531,9 +531,9 @@ test('US4-3: nur mit der Tastatur, Fokus sichtbar und nie verdeckt', async ({ pa
     await page.setViewportSize({ width, height });
     await page.goto('/mandate');
     await expect(page.locator('.mandate-list tbody tr')).toHaveCount(25);
-    // Menu 5, logout, new mandate, transfers, own proposals, due reviews, search 4, filter 2, area,
-    // headings 7, links 50.
-    const stops = 74;
+    // Menu 5, logout, new mandate, transfers, questions, own proposals, due reviews, search 4,
+    // filter 2, area, headings 7, links 50.
+    const stops = 75;
     const down = await walk(page, 'Tab', stops);
     expect(down.names[0]).toBe('Meine Mandate');
     expect(down.names.at(-1)).toBe('Musterhof 25');
@@ -576,13 +576,13 @@ test('US4-3: die Sitzungswarnung verdeckt den Fokus nie', async ({ page }) => {
 
   // The menu stands at the upper edge, where the page cannot scroll any further.
   await page.getByRole('link', { name: 'Musterhof 25', exact: true }).focus();
-  const up = await walk(page, 'Shift+Tab', 73);
+  const up = await walk(page, 'Shift+Tab', 74);
   expect(up.names.at(-1)).toBe('Meine Mandate');
   await test.info().attach('Sitzungswarnung ausgewichen, 320', {
     body: await page.screenshot(),
     contentType: 'image/png',
   });
-  const down = await walk(page, 'Tab', 73);
+  const down = await walk(page, 'Tab', 74);
   expect(down.names.at(-1)).toBe('Musterhof 25');
   await expect(warning).toBeVisible();
   expect([...up.problems, ...down.problems]).toEqual([]);
@@ -699,6 +699,9 @@ test('031 Grenzfälle: sehr lange Namen und ein Konto mit allen Rollen', async (
   await page.route('**/api/office/notices/count', (route) =>
     route.fulfill({ json: { newItems: 1234 } }),
   );
+  await page.route('**/api/office/questions/count', (route) =>
+    route.fulfill({ json: { waiting: 1234 } }),
+  );
   await page.route('**/api/office/position-proposals?*', (route) =>
     route.fulfill({ json: { items: [], page: 0, pageSize: 50, totalItems: 0, open: 1234 } }),
   );
@@ -725,7 +728,7 @@ test('031 Grenzfälle: sehr lange Namen und ein Konto mit allen Rollen', async (
   );
   await page.goto('/mandate');
   await expect(page.locator('.mandate-list tbody tr')).toHaveCount(3);
-  await expect(page.locator('header nav a')).toHaveCount(12);
+  await expect(page.locator('header nav a')).toHaveCount(13);
   expect(await appearanceProblems(page, 'Lange Namen, alle Rollen')).toEqual([]);
   await page.setViewportSize({ width: 1024, height: 768 });
   const { scrollWidth, clientWidth } = await page.evaluate(() => {

@@ -109,7 +109,7 @@ als Vertrauensperson das Ergebnis ansehen; Verlauf auf „Organisation“ prüfe
   einzeln auf- und zuklappen lassen, auch nur mit der Tastatur und mit Screenreader. Beim Öffnen sind alle zugeklappt.
 - **FR-003**: Fragen und Antworten MÜSSEN als reiner Text mit Zeilenumbrüchen erscheinen. Auszeichnungen, Skripte und
   Internetadressen DÜRFEN nicht wirken.
-- **FR-004**: Fehlt eine Frage, MUSS die Seite auf die Geschäftsstelle verweisen.
+- **FR-004**: Fehlt eine Frage, MUSS die Seite auf die Geschäftsstelle verweisen, seit 050 mit dem Weg zu einer Frage in VERA.
 
 **Pflegen**
 
@@ -188,5 +188,5 @@ als Vertrauensperson das Ergebnis ansehen; Verlauf auf „Organisation“ prüfe
 - Neue personenbezogene Daten entstehen nur im Verlauf (wer, wann) wie bei jeder Einstellung. Anzupassen ist die Übersicht der
   Aufbewahrung (docs/data-retention.md).
 - Eine Suche in den Fragen ist bei höchstens 50 Einträgen nach Themen nicht nötig.
-- „Frage direkt an die Geschäftsstelle“ (#68) kann später an die Stelle des Verweises aus FR-004 treten.
+- „Frage direkt an die Geschäftsstelle“ (#68) ist mit 050 umgesetzt; der Verweis aus FR-004 führt dorthin.
 - Die Antwort zur ersten Version beschreibt den Ablauf nach Spec 033. 038 erscheint deshalb nicht vor 033.

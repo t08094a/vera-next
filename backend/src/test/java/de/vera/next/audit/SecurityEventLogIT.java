@@ -468,7 +468,9 @@ class SecurityEventLogIT {
             "OFFICE_CERTIFICATE_CHECKED",
             "OTHER_POSITIONS_READ",
             "MANDATE_TRANSFERS_READ",
-            "MANDATE_TRANSFER_CHANGED");
+            "MANDATE_TRANSFER_CHANGED",
+            "QUESTIONS_READ",
+            "QUESTION_CHANGED");
     assertThat(SecurityFactor.values())
         .extracting(Enum::name)
         .containsExactly("PASSWORD", "PASSKEY", "RECOVERY_CODE");

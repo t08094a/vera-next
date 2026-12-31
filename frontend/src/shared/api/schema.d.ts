@@ -3405,6 +3405,213 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Eigene Fragen an die Geschäftsstelle (050 FR-004)
+         * @description Zuletzt geänderte zuerst, 50 je Seite.
+         */
+        get: operations["listQuestions"];
+        put?: never;
+        /**
+         * Frage an die Geschäftsstelle stellen (050 FR-001 bis FR-005)
+         * @description Ein Mandat, das kein eigenes mit abgeschlossener Version ist, wird immer gleich abgewiesen. Höchstens 20 Fragen je Tag.
+         */
+        post: operations["askQuestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/questions/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Zahl der eigenen Fragen mit Neuem von der Geschäftsstelle (050 FR-014) */
+        get: operations["countUnreadQuestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/questions/{questionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID einer Frage an die Geschäftsstelle (050) */
+                questionId: components["parameters"]["QuestionId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Eigene Frage mit allen Beiträgen (050 FR-004, FR-014)
+         * @description Danach gilt sie als gelesen.
+         */
+        get: operations["getQuestion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/questions/{questionId}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID einer Frage an die Geschäftsstelle (050) */
+                questionId: components["parameters"]["QuestionId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Zur eigenen Frage weiterschreiben (050 FR-011, FR-015) */
+        post: operations["replyToQuestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/questions/{questionId}/completion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID einer Frage an die Geschäftsstelle (050) */
+                questionId: components["parameters"]["QuestionId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Eigene Frage endgültig abschließen (050 FR-013) */
+        post: operations["closeQuestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/office/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fragen der Vertrauenspersonen (050 FR-006)
+         * @description WAITING: am längsten wartende zuerst; ANSWERED und CLOSED: neueste zuerst. 50 je Seite. Der Lesezugriff ist vor der Antwort protokolliert (050 FR-018).
+         */
+        get: operations["listOfficeQuestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/office/questions/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Zahl der wartenden Fragen für das Menü (050 FR-009)
+         * @description Nennt keine Frage und wird nicht als Lesezugriff protokolliert.
+         */
+        get: operations["countWaitingQuestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/office/questions/{questionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID einer Frage an die Geschäftsstelle (050) */
+                questionId: components["parameters"]["QuestionId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Frage mit allen Beiträgen und Telefonnummer (050 FR-007)
+         * @description Der Lesezugriff ist vor der Antwort protokolliert.
+         */
+        get: operations["getOfficeQuestion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/office/questions/{questionId}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID einer Frage an die Geschäftsstelle (050) */
+                questionId: components["parameters"]["QuestionId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Frage beantworten, auch OFFICE_CLERK (050 FR-008, FR-011, FR-015) */
+        post: operations["answerQuestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/office/questions/{questionId}/completion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID einer Frage an die Geschäftsstelle (050) */
+                questionId: components["parameters"]["QuestionId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Beantwortete Frage endgültig abschließen, auch OFFICE_CLERK (050 FR-008, FR-013) */
+        post: operations["closeOfficeQuestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/office/position-proposals": {
         parameters: {
             query?: never;
@@ -5367,6 +5574,111 @@ export interface components {
             /** @description Die übergegangenen Mandate */
             mandateNumbers: number[];
         };
+        /**
+         * @description Wartet auf die Geschäftsstelle, von ihr beantwortet oder endgültig abgeschlossen (050 FR-012, FR-013)
+         * @enum {string}
+         */
+        QuestionStatus: "WAITING" | "ANSWERED" | "CLOSED";
+        QuestionInput: {
+            /** @description Ohne Leerraum am Rand; einzeilig */
+            subject: string;
+            /** @description Ohne Leerraum am Rand; mehrzeilig */
+            text: string;
+            /** @description Eigenes Mandat mit mindestens einer abgeschlossenen Version */
+            mandateId?: components["schemas"]["RandomId"] | null;
+        };
+        QuestionEntryInput: {
+            /** @description Ohne Leerraum am Rand; mehrzeilig */
+            text: string;
+            seenEntries: components["schemas"]["SeenEntries"];
+        };
+        QuestionClosingInput: {
+            seenEntries: components["schemas"]["SeenEntries"];
+        };
+        /** @description Zahl der Beiträge, die die Person gesehen hat (050 FR-015) */
+        SeenEntries: number;
+        QuestionEntry: {
+            /** @enum {string} */
+            side: "TRUSTED_PERSON" | "OFFICE";
+            /** @description Benutzerkennung, nur für die Geschäftsstelle und nur bei ihren Beiträgen; sonst null (050 FR-007, FR-016) */
+            writtenBy: string | null;
+            /** Format: date-time */
+            writtenAt: string;
+            /** @description null, wenn er sich nicht entschlüsseln lässt */
+            text: string | null;
+        };
+        Question: {
+            id: components["schemas"]["RandomId"];
+            /** @description null, wenn er sich nicht entschlüsseln lässt */
+            subject: string | null;
+            /** @description Mandat, auf das sich die Frage bezieht */
+            mandateNumber: number | null;
+            status: components["schemas"]["QuestionStatus"];
+            /** Format: date-time */
+            askedAt: string;
+            /**
+             * Format: date-time
+             * @description Seit wann der Stand gilt
+             */
+            since: string;
+            /**
+             * Format: date-time
+             * @description Letzter Beitrag oder Abschluss
+             */
+            changedAt: string;
+            /** @description Neues von der Geschäftsstelle, seit die Person die Frage zuletzt geöffnet hat (050 FR-014) */
+            unread: boolean;
+        };
+        QuestionDetails: {
+            question: components["schemas"]["Question"];
+            entries: components["schemas"]["QuestionEntry"][];
+        };
+        QuestionPage: {
+            items: components["schemas"]["Question"][];
+            page: number;
+            size: number;
+            totalItems: number;
+        };
+        UnreadQuestionCount: {
+            unread: number;
+        };
+        OfficeQuestion: {
+            id: components["schemas"]["RandomId"];
+            /** @description null, wenn er sich nicht entschlüsseln lässt */
+            subject: string | null;
+            /** @description Mandat, auf das sich die Frage bezieht */
+            mandateNumber: number | null;
+            status: components["schemas"]["QuestionStatus"];
+            /** Format: date-time */
+            askedAt: string;
+            /**
+             * Format: date-time
+             * @description Seit wann der Stand gilt
+             */
+            since: string;
+            /**
+             * Format: date-time
+             * @description Letzter Beitrag oder Abschluss
+             */
+            changedAt: string;
+            /** @description Name der fragenden Vertrauensperson */
+            trustedPerson: string;
+        };
+        OfficeQuestionDetails: {
+            question: components["schemas"]["OfficeQuestion"];
+            /** @description Telefonnummer der Vertrauensperson */
+            phone: string | null;
+            entries: components["schemas"]["QuestionEntry"][];
+        };
+        OfficeQuestionPage: {
+            items: components["schemas"]["OfficeQuestion"][];
+            page: number;
+            size: number;
+            totalItems: number;
+        };
+        WaitingQuestionCount: {
+            waiting: number;
+        };
         OfficeNoticeCount: {
             newItems: number;
         };
@@ -6789,6 +7101,8 @@ export interface components {
         MandateId: components["schemas"]["RandomId"];
         /** @description ID einer Meldung an die Geschäftsstelle (046) */
         NoticeId: components["schemas"]["RandomId"];
+        /** @description ID einer Frage an die Geschäftsstelle (050) */
+        QuestionId: components["schemas"]["RandomId"];
         /** @description ID einer Übergabe von Mandaten (049) */
         TransferId: components["schemas"]["RandomId"];
         PositionId: components["schemas"]["RandomId"];
@@ -13847,6 +14161,427 @@ export interface operations {
                 };
             };
             422: components["responses"]["Invalid"];
+        };
+    };
+    listQuestions: {
+        parameters: {
+            query?: {
+                /** @description Seite ab 0; liegt sie hinter dem Ende, die letzte vorhandene */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Seite der eigenen Fragen */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description Feldfehler: page (OUT_OF_RANGE) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    askQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionInput"];
+            };
+        };
+        responses: {
+            /** @description Die Frage */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionDetails"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description Feldfehler: subject, text (REQUIRED, LENGTH, INVALID_CHARACTERS), mandateId (NOT_ALLOWED) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["ReadNotLogged"];
+        };
+    };
+    countUnreadQuestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Die Zahl */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnreadQuestionCount"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    getQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID einer Frage an die Geschäftsstelle (050) */
+                questionId: components["parameters"]["QuestionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Die Frage */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionDetails"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    replyToQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID einer Frage an die Geschäftsstelle (050) */
+                questionId: components["parameters"]["QuestionId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionEntryInput"];
+            };
+        };
+        responses: {
+            /** @description Die Frage mit dem neuen Beitrag */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionDetails"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description QUESTION_CLOSED, QUESTION_CHANGED (inzwischen ein weiterer Beitrag) oder TOO_MANY_ENTRIES (50 je Frage) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Feldfehler: text (REQUIRED, LENGTH, INVALID_CHARACTERS), seenEntries (REQUIRED, OUT_OF_RANGE) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["ReadNotLogged"];
+        };
+    };
+    closeQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID einer Frage an die Geschäftsstelle (050) */
+                questionId: components["parameters"]["QuestionId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionClosingInput"];
+            };
+        };
+        responses: {
+            /** @description Die abgeschlossene Frage */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionDetails"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description QUESTION_CLOSED, QUESTION_CHANGED (inzwischen ein weiterer Beitrag) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Feldfehler: seenEntries (REQUIRED, OUT_OF_RANGE) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["ReadNotLogged"];
+        };
+    };
+    listOfficeQuestions: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["QuestionStatus"];
+                /** @description Seite ab 0; liegt sie hinter dem Ende, die letzte vorhandene */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Seite der Fragen */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficeQuestionPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description Feldfehler: page (OUT_OF_RANGE) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["ReadNotLogged"];
+        };
+    };
+    countWaitingQuestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Die Zahl */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WaitingQuestionCount"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["RestoreInProgress"];
+        };
+    };
+    getOfficeQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID einer Frage an die Geschäftsstelle (050) */
+                questionId: components["parameters"]["QuestionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Die Frage */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficeQuestionDetails"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["ReadNotLogged"];
+        };
+    };
+    answerQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID einer Frage an die Geschäftsstelle (050) */
+                questionId: components["parameters"]["QuestionId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionEntryInput"];
+            };
+        };
+        responses: {
+            /** @description Die Frage mit der Antwort */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficeQuestionDetails"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description QUESTION_CLOSED, QUESTION_CHANGED (inzwischen ein weiterer Beitrag) oder TOO_MANY_ENTRIES (50 je Frage) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Feldfehler: text (REQUIRED, LENGTH, INVALID_CHARACTERS), seenEntries (REQUIRED, OUT_OF_RANGE) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["ReadNotLogged"];
+        };
+    };
+    closeOfficeQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description ID einer Frage an die Geschäftsstelle (050) */
+                questionId: components["parameters"]["QuestionId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionClosingInput"];
+            };
+        };
+        responses: {
+            /** @description Die abgeschlossene Frage */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfficeQuestionDetails"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description QUESTION_CLOSED, QUESTION_CHANGED (inzwischen ein weiterer Beitrag) oder QUESTION_UNANSWERED (noch keine Antwort) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Feldfehler: seenEntries (REQUIRED, OUT_OF_RANGE) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["LimitExceeded"];
+            503: components["responses"]["ReadNotLogged"];
         };
     };
     listProposals: {

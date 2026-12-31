@@ -4,12 +4,13 @@
  * contracts/ui.md: „Mandate bei Ausfall übergeben“).
  */
 import { useCallback, useId, useState } from 'react';
+import { LoadState } from '../../shared/ui/LoadState';
+import { useLoaded } from '../../shared/ui/useLoaded';
 import { useSession } from '../../app/SessionContext';
 import { SessionEndedError } from '../../shared/api/client';
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog';
 import { refused, ResultMessage, succeeded, type Result } from '../../shared/ui/ResultMessage';
 import { AdminPage } from '../admin/AdminPage';
-import { LoadState } from './LoadState';
 import { TransferForm } from './TransferForm';
 import { TransferTable } from './TransferTable';
 import {
@@ -20,8 +21,12 @@ import {
   type AbsenceTransfer,
   type AbsenceTransfers,
 } from './transferApi';
-import { decisionProblem, mandateCount } from './transferTexts';
-import { useLoaded } from './useLoaded';
+import {
+  candidatesProblem,
+  decisionProblem,
+  mandateCount,
+  transfersProblem,
+} from './transferTexts';
 
 /**
  * The page of the office.
@@ -55,10 +60,7 @@ export function AdminAbsencePage(): React.JSX.Element {
  * @returns heading, form and list
  */
 function AbsenceContent(): React.JSX.Element {
-  const loaded = useLoaded(
-    listAbsenceTransfers,
-    'Die Übergaben konnten nicht geladen werden. Bitte versuchen Sie es erneut.',
-  );
+  const loaded = useLoaded(listAbsenceTransfers, transfersProblem);
   const { value, reload } = loaded;
   const [person, setPerson] = useState('');
   const [result, setResult] = useState<Result | undefined>(undefined);
@@ -158,10 +160,7 @@ function LockedMandates(props: {
   const { from, onOffered } = props;
   const { state } = useSession();
   const load = useCallback(() => listAbsenceCandidates(from), [from]);
-  const loaded = useLoaded(
-    load,
-    'Die Mandate konnten nicht geladen werden. Bitte versuchen Sie es erneut.',
-  );
+  const loaded = useLoaded(load, candidatesProblem);
   const { value } = loaded;
   return (
     <>
